@@ -1,5 +1,5 @@
 // 홈 · 기본 gluesql(메모리)로 SQL 한 줄을 실행하고, 데모에 필요한 브라우저 조건을 표시한다.
-import { $, el, errorMessage, setStatus, checkEnvironment, renderPayloads, renderError, formatBytes } from './common.js';
+import { $, el, errorMessage, setStatus, checkEnvironment, renderPayloads, renderError, formatBytes, isSubmitEnter } from './common.js';
 
 let db = null;
 
@@ -61,7 +61,7 @@ $('#examples').addEventListener('click', (event) => {
   execute();
 });
 $('#console-input').addEventListener('keydown', (event) => {
-  if (event.key === 'Enter') execute();
+  if (isSubmitEnter(event)) execute();
 });
 
 start().catch((error) => {

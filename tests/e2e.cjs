@@ -43,6 +43,14 @@ const steps = page => page.locator('#steps .step').evaluateAll(ns => ns.map(n =>
   await home.waitForFunction(() => /[0-9a-f]{8}-[0-9a-f]{4}/.test(document.querySelector('#console-output').innerText));
   ok(true, '홈: UUID 예제 실행');
   ok(await home.locator('.demo-card .kw').count() === 3, '홈: 데모 카드 키워드 배지 3개');
+  await home.fill('#console-input', 'SELECT 7 AS seven;');
+  await home.evaluate(() => document.querySelector('#console-input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true })));
+  await home.waitForTimeout(200);
+  ok(!(await text(home, '#console-output')).includes('seven'), '홈: 글자 조합 중의 Enter는 실행하지 않음');
+  await home.press('#console-input', 'Enter');
+  await home.waitForFunction(() => document.querySelector('#console-output').innerText.includes('seven'));
+  ok(true, '홈: 일반 Enter는 실행');
+  ok(await home.locator('.nav a[href*="session="]').count() === 0, '홈: session이 없으면 링크에 붙이지 않음');
   await home.locator('.chip').nth(0).click();
   await home.waitForFunction(() => document.querySelector('#console-output').innerText.includes('FOSS for All 2026'));
   await shot(home, 'home.png');
@@ -56,6 +64,8 @@ const steps = page => page.locator('#steps .step').evaluateAll(ns => ns.map(n =>
   ok(await todo.locator('#setup').isVisible(), '데모1: 첫 방문에는 테이블 없음 안내');
   ok(!(await todo.locator('#reload-notice').isVisible()), '데모1: 첫 방문에는 다시 읽기 안내 없음');
   ok(await steps(todo) === 'current,todo,todo', '데모1: 첫 방문 순서 표시(1번 강조)', await steps(todo));
+  const navHrefs = await todo.locator('.topbar a').evaluateAll(ns => ns.map(n => new URL(n.href).searchParams.get('session')));
+  ok(navHrefs.length === 5 && navHrefs.every(s => s === SESSION), '데모1: 상단 링크가 session을 유지', navHrefs.join(','));
   ok(await todo.locator('#reload-button').isDisabled(), '데모1: 테이블이 없으면 새로고침 버튼 비활성');
   await shot(todo, 'todo-0-empty.png');
   await todo.click('#seed-button');
@@ -74,6 +84,13 @@ const steps = page => page.locator('#steps .step').evaluateAll(ns => ns.map(n =>
   await todo.waitForFunction(() => document.querySelectorAll('#todo-list li').length === 4);
   ok((await text(todo, '#todo-list li:nth-child(4) .task')) === `it's "quoted" \\ ; -- 끝`, '데모1: 따옴표·역슬래시 포함 입력이 그대로 저장', await text(todo, '#todo-list li:nth-child(4) .task'));
   ok(await statsOf(todo) === 'FOSS 3, 개인 1', '데모1: 추가 후 FOSS 3 · 개인 1', await statsOf(todo));
+  // 실행 중에 들어온 두 번째 추가는 받지 않되, 입력한 내용은 지우지 않는다.
+  await todo.evaluate(() => { const f = document.querySelector('#todo-form'); const i = document.querySelector('#task-input'); i.value = '첫째'; f.requestSubmit(); i.value = '둘째'; f.requestSubmit(); });
+  await todo.waitForFunction(() => document.querySelectorAll('#todo-list li').length === 5);
+  ok(await todo.inputValue('#task-input') === '둘째', '데모1: 실행 중 들어온 추가는 입력을 지우지 않음', await todo.inputValue('#task-input'));
+  await todo.fill('#task-input', '');
+  await todo.locator('#todo-list li:nth-child(5) .icon-btn').click();
+  await todo.waitForFunction(() => document.querySelectorAll('#todo-list li').length === 4);
   await todo.locator('#todo-list li:nth-child(1) input[type=checkbox]').check();
   await todo.waitForFunction(() => document.querySelectorAll('#todo-list li.done').length === 1 && document.querySelector('#stats').innerText.includes('2'));
   ok(await statsOf(todo) === 'FOSS 2, 개인 1', '데모1: 1번 완료 표시 후 FOSS 2 · 개인 1', await statsOf(todo));
@@ -112,6 +129,10 @@ const steps = page => page.locator('#steps .step').evaluateAll(ns => ns.map(n =>
   await todo.click('#console-run');
   await todo.waitForSelector('#console-output table');
   ok((await text(todo, '#console-output')).replace(/\s+/g, ' ').trim() === 'n 4', '데모1: 콘솔 실행 결과', await text(todo, '#console-output'));
+  await todo.fill('#console-input', 'SHOW COLUMNS FROM TalkTodo;');
+  await todo.click('#console-run');
+  await todo.waitForFunction(() => document.querySelector('#console-output').innerText.includes('BOOLEAN'));
+  ok((await todo.locator('#console-output tbody tr').count()) === 4, '데모1: SHOW COLUMNS 결과를 표로 표시', (await text(todo, '#console-output')).replace(/\s+/g, ' '));
 
   // dump / restore
   await todo.locator('#dump-section summary').click();
@@ -144,6 +165,14 @@ const steps = page => page.locator('#steps .step').evaluateAll(ns => ns.map(n =>
   await todo.waitForSelector('#setup:not([hidden])');
   ok(!(await todo.locator('#todo-ui').isVisible()), '데모1: 테이블 지우기 후 초기 상태');
   ok(await steps(todo) === 'current,todo,todo', '데모1: 테이블 지우기 후 순서 표시 초기화', await steps(todo));
+  await todo.click('#seed-button');
+  await todo.waitForFunction(() => document.querySelectorAll('#todo-list li .task').length === 3);
+  await todo.click('#reload-button');
+  await todo.waitForSelector('#reload-notice:not([hidden])');
+  await todo.fill('#console-input', 'DROP TABLE TalkTodo;');
+  await todo.click('#console-run');
+  await todo.waitForSelector('#setup:not([hidden])');
+  ok(!(await todo.locator('#reload-notice').isVisible()) && (await text(todo, '#step-check')) === '오른쪽 기록에 SELECT만 남는지 확인', '데모1: 콘솔에서 DROP하면 다시 읽기 안내와 3번 문구가 초기화', await text(todo, '#step-check'));
   await todo.close();
 
   // ---------- 데모 3 ----------
@@ -199,6 +228,22 @@ const steps = page => page.locator('#steps .step').evaluateAll(ns => ns.map(n =>
   await join.click('#join-button');
   await join.waitForFunction(() => [...document.querySelectorAll('.join-cell b')].map(n => n.textContent).join('|') === '발표 준비|light|데모 메모');
   ok(true, '데모3: 없는 테이블만 다시 만들고 JOIN 성공(기존 light 유지)');
+  const join3 = await ctx.newPage(); watch(join3, 'join-other');
+  await join3.goto(`${BASE}/join.html`);
+  await join3.waitForSelector('#status[data-state="ready"]');
+  join3.once('dialog', d => d.accept());
+  await join3.click('#drop-button');
+  await join3.waitForFunction(() => document.querySelectorAll('.engine[data-exists="false"]').length === 3);
+  await join3.close();
+  await join.click('#join-button');
+  await join.waitForFunction(() => document.querySelector('#join-note').textContent.includes('TalkPref 테이블이 없어서'));
+  await join.waitForFunction(() => [...document.querySelectorAll('.engine')].map(n => n.dataset.exists).join(',') === 'true,false,true');
+  ok(true, '데모3: 다른 탭이 localStorage 테이블을 지우면 JOIN 실패 후 카드가 실제 상태로 갱신');
+  await join.click('#prepare-button');
+  await join.waitForFunction(() => document.querySelectorAll('.engine[data-exists="true"]').length === 3);
+  await join.click('#join-button');
+  await join.waitForFunction(() => [...document.querySelectorAll('.join-cell b')].map(n => n.textContent).join('|') === '발표 준비|dark|데모 메모');
+  ok(true, '데모3: 그 뒤 1번 한 번으로 복구하고 JOIN 성공');
   join.once('dialog', d => d.accept());
   await join.click('#drop-button');
   await join.waitForFunction(() => document.querySelectorAll('.engine[data-exists="false"]').length === 3);
@@ -266,6 +311,12 @@ const steps = page => page.locator('#steps .step').evaluateAll(ns => ns.map(n =>
   // 새 탭이 비어 있는 A를 받는지
   const D = await open('tabD', await B.locator('#open-tab').getAttribute('href'));
   ok(await letter(D) === 'A' && await role(D) === 'follower', '데모2: 새 탭은 비어 있는 A를 받고 팔로워', `${await letter(D)} ${await role(D)}`);
+  const old = await ctx.newPage(); watch(old, 'tab-no-roundRect');
+  await old.addInitScript(() => { delete CanvasRenderingContext2D.prototype.roundRect; });
+  await old.goto(tabsUrl);
+  await old.waitForSelector('#status[data-state="ready"]');
+  ok(await old.locator('.tab-chip').count() >= 3 && (await text(old, '#me-role')).includes('팔로워'), '데모2: roundRect가 없는 브라우저에서도 탭 목록과 역할 표시', await text(old, '#me-role'));
+  await old.close();
   D.once('dialog', d => d.accept());
   await D.click('#clear-button');
   await D.waitForFunction(() => document.querySelector('#row-count').textContent === '0');

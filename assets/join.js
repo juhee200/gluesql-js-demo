@@ -85,7 +85,9 @@ function describeState() {
 }
 
 // 없는 테이블만 만들고, 비어 있는 테이블에만 한 행을 넣는다.
+// localStorage 테이블은 다른 탭이 지우거나 만들 수 있으므로, 화면에 남아 있는 상태를 믿지 않고 먼저 다시 확인한다.
 async function prepare() {
+  await sync();
   for (const item of ENGINES) {
     const rows = rowsByTable.get(item.table);
     if (rows === undefined) await run(createSql(item), { tag: item.engine, mark: item.engine });
@@ -123,6 +125,8 @@ async function join() {
     result.replaceChildren();
     note.textContent = missing ? `${missing} 테이블이 없어서 JOIN할 수 없습니다. 1번을 눌러 없는 테이블을 다시 만들어 주세요.` : `오류: ${errorMessage(error)}`;
     seen.joined = false;
+    // 테이블이 없다는 오류라면 카드가 실제 상태와 다를 수 있다. 다시 확인해 카드를 맞춘다.
+    if (missing) await sync();
   }
   // 낮은 화면에서는 결과 카드가 첫 화면 아래에 있다. 결과가 보이도록 옮긴다.
   result.closest('section').scrollIntoView({ behavior: 'smooth', block: 'nearest' });

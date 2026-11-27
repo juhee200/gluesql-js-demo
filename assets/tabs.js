@@ -57,7 +57,9 @@ function drawFavicon(letter, leading) {
   const context = canvas.getContext('2d');
   context.fillStyle = leading ? '#7a40ed' : '#a9dbff';
   context.beginPath();
-  context.roundRect(0, 0, 64, 64, 18);
+  // roundRect가 없는 브라우저에서는 사각형으로 그린다. 여기서 예외가 나면 아래의 탭 목록도 그려지지 않는다.
+  if (context.roundRect) context.roundRect(0, 0, 64, 64, 18);
+  else context.rect(0, 0, 64, 64);
   context.fill();
   context.fillStyle = leading ? '#fff' : '#19171c';
   context.font = '700 44px sans-serif';

@@ -1,7 +1,7 @@
 // 데모 1 · gluesql/opfs. 할 일 화면의 모든 값은 OPFS 파일을 SQL로 조회한 결과다.
 import {
   $, el, sqlText, errorMessage, sessionSuffix, sqlBlock, createQueryLog, createRunner, setStatus, setSteps,
-  showMessage, showBlocker, checkEnvironment, mountConsole, formatBytes, clock, reloadOnRestore,
+  showMessage, showBlocker, checkEnvironment, mountConsole, formatBytes, clock, reloadOnRestore, withSession,
 } from './common.js';
 
 const suffix = sessionSuffix();
@@ -24,6 +24,8 @@ for (const todo of todos) {
   remaining[todo.tag] =
     (remaining[todo.tag] ?? 0) + 1;
 }`;
+
+const STEP_CHECK = '오른쪽 기록에 SELECT만 남는지 확인';
 
 let db = null;
 let busy = false;
@@ -145,6 +147,12 @@ async function renderStorage() {
 }
 
 function render() {
+  // 테이블이 없으면 '조회만으로 다시 읽었다'는 안내도 더는 사실이 아니다. 콘솔에서 DROP한 경우도 여기서 정리된다.
+  if (!tableExists) {
+    reopened = false;
+    $('#reload-notice').hidden = true;
+    $('#step-check').textContent = STEP_CHECK;
+  }
   $('#setup').hidden = tableExists;
   $('#todo-ui').hidden = !tableExists;
   $('#seed-button').disabled = tableExists;
@@ -182,13 +190,8 @@ async function remove(todo) {
 async function reset() {
   await run(SQL.drop, { tag: '지우기' });
   await sync();
-  reopened = false;
-  $('#reload-notice').hidden = true;
-  $('#step-check').textContent = STEP_CHECK;
   showMessage('TalkTodo 테이블을 지웠습니다.');
 }
-
-const STEP_CHECK = '오른쪽 기록에 SELECT만 남는지 확인';
 
 // 페이지를 열 때 테이블이 이미 있었다면 조회만으로 읽은 것이다. 그 사실을 기록의 횟수와 함께 알린다.
 function showReloadNotice() {
@@ -262,7 +265,7 @@ function explainOpenFailure(error) {
       : ['같은 페이지를 다른 탭에서 열어 두었다면 그 탭을 닫고 새로고침해 주세요.'],
     detail,
     actions: [
-      el('a', { class: 'btn violet', href: 'tabs.html', textContent: '데모 2 · 멀티탭으로 가기' }),
+      el('a', { class: 'btn violet', href: withSession('tabs.html'), textContent: '데모 2 · 멀티탭으로 가기' }),
       el('button', { class: 'btn', textContent: '다시 시도', onclick: () => location.reload() }),
     ],
   });
@@ -296,7 +299,8 @@ $('#todo-form').addEventListener('submit', (event) => {
   event.preventDefault();
   const task = $('#task-input').value.trim();
   const tag = $('#tag-input').value.trim() || '기타';
-  if (!task) return;
+  // 다른 조작이 실행 중이면 act()가 받지 않는다. 그때 입력을 지우면 내용만 사라지므로 그대로 둔다.
+  if (!task || busy || !db) return;
   $('#task-input').value = '';
   act(() => add(task, tag));
 });

@@ -29,6 +29,15 @@ export function sessionSuffix() {
   return /^[a-zA-Z0-9_-]{1,40}$/.test(requested) ? requested : '';
 }
 
+// 같은 사이트 안의 주소에 현재 ?session= 값을 붙인다. 붙이지 않으면 페이지를 옮길 때 기본 DB 파일로 바뀐다.
+export function withSession(href) {
+  const session = sessionSuffix();
+  const url = new URL(href, location.href);
+  if (!session || url.origin !== location.origin) return href;
+  url.searchParams.set('session', session);
+  return url.href;
+}
+
 const KEYWORDS = /\b(SELECT|FROM|WHERE|GROUP BY|ORDER BY|JOIN|ON|AS|INSERT INTO|VALUES|UPDATE|SET|DELETE|CREATE TABLE|DROP TABLE|SHOW TABLES|IF NOT EXISTS|IF EXISTS|ENGINE|COUNT|MAX|COALESCE|AND|OR|NOT|TRUE|FALSE|NULL|INTEGER|TEXT|BOOLEAN|DESC|ASC|LIMIT)\b/g;
 const escapeHtml = (text) => text.replace(/[&<>]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[char]);
 
@@ -59,6 +68,7 @@ export function summarize(payloads) {
   return payloads
     .map((payload) => {
       if (Array.isArray(payload.rows)) return `${payload.rows.length}행 조회`;
+      if (Array.isArray(payload.columns)) return `열 ${payload.columns.length}개`;
       if (payload.type in AFFECTED) return `${payload.affected}행 ${AFFECTED[payload.type]}`;
       if (payload.type === 'CREATE TABLE') return '테이블 생성';
       if (payload.type === 'DROP TABLE') return '테이블 삭제';
@@ -71,7 +81,9 @@ export function summarize(payloads) {
 // GlueSQL.js는 행을 객체로 돌려주며 키는 이름순이다. 열 순서를 정하려면 columns를 넘긴다.
 export function renderPayloads(container, payloads, { columns: order } = {}) {
   container.replaceChildren();
-  for (const payload of payloads) {
+  for (const source of payloads) {
+    // SHOW COLUMNS는 rows 대신 columns([{ name, type }])를 돌려준다. 같은 표로 그린다.
+    const payload = Array.isArray(source.columns) ? { ...source, rows: source.columns } : source;
     if (!Array.isArray(payload.rows)) {
       const text = payload.type === 'SHOW TABLES' ? `테이블: ${payload.tables.join(', ') || '없음'}` : summarize([payload]);
       container.append(el('p', { class: 'result-note', textContent: text }));
@@ -202,6 +214,9 @@ export function checkEnvironment({ opfs = false, multiTab = false } = {}) {
   return true;
 }
 
+// 한글처럼 조합 중인 글자를 확정하는 Enter는 실행 키로 보지 않는다. 그대로 받으면 SQL이 두 번 실행될 수 있다.
+export const isSubmitEnter = (event) => event.key === 'Enter' && !event.isComposing && event.keyCode !== 229;
+
 // 자유 입력 SQL 콘솔. ⌘/Ctrl+Enter로도 실행한다.
 export function mountConsole({ input, button, output, run, after }) {
   let busy = false;
@@ -222,7 +237,7 @@ export function mountConsole({ input, button, output, run, after }) {
   };
   button.addEventListener('click', execute);
   input.addEventListener('keydown', (event) => {
-    if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+    if ((event.metaKey || event.ctrlKey) && isSubmitEnter(event)) {
       event.preventDefault();
       execute();
     }
@@ -250,3 +265,6 @@ export function reloadOnRestore() {
     if (event.persisted) location.reload();
   });
 }
+
+// 상단 메뉴와 홈의 데모 카드처럼 HTML에 적힌 사이트 내부 링크에 ?session= 값을 이어 붙인다.
+for (const link of document.querySelectorAll('a[href]')) link.href = withSession(link.getAttribute('href'));
