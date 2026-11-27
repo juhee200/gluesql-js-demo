@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>데모 2 · 멀티탭 · GlueSQL.js</title>
+  <link id="favicon" rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/fonts/fonts.css">
+  <link rel="stylesheet" href="assets/site.css">
+  <script src="assets/file-guard.js"></script>
+  <script type="module" src="assets/tabs.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="wordmark" href="./">GlueSQL<span>.js</span></a>
+    <span class="event">FOSS for All 2026 데모</span>
+    <nav class="nav" aria-label="데모 목록">
+      <a href="./">홈</a>
+      <a href="todo.html">1 영속 저장</a>
+      <a href="tabs.html" aria-current="page">2 멀티탭</a>
+      <a href="join.html">3 혼합 JOIN</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">데모 2 · 멀티탭 failover · 실험적 기능</p>
+        <h1>탭 여러 개, 데이터베이스 하나</h1>
+        <p class="lead">모든 탭이 같은 query()를 호출합니다. 리더 탭만 파일을 열고 다른 탭의 쿼리도 실행합니다. 리더 탭을 닫으면 남은 탭이 역할을 이어받습니다.</p>
+      </div>
+      <div class="head-side">
+        <code class="import-chip"><b>import</b> { gluesql } <b>from</b> '<mark>gluesql/opfs/shared</mark>'</code>
+        <div class="status-row"><code id="file-label"></code><span id="status" class="status" role="status">연결 중</span></div>
+      </div>
+    </div>
+
+    <div id="blocker" class="blocker" hidden></div>
+
+    <div id="app" class="stack">
+      <ol id="steps" class="steps" aria-label="순서">
+        <li class="step"><a id="open-tab" class="step-pill" target="_blank" rel="noopener"><i class="step-num">1</i><span>새 탭 열기 ↗</span></a></li>
+        <li class="step"><button id="write-button" class="step-pill" disabled><i class="step-num">2</i><span>이 탭에서 한 행 쓰기</span></button></li>
+        <li class="step"><button id="read-button" class="step-pill" disabled><i class="step-num">3</i><span>다시 조회</span></button></li>
+        <li class="step"><div class="step-pill passive"><i class="step-num">4</i><span>리더 탭 닫기 <small>남은 탭이 이어받는지 확인</small></span></div></li>
+      </ol>
+      <p id="message" class="message" role="status" aria-live="polite"></p>
+
+      <section id="banner" class="card float tab-banner" data-role="waiting" aria-label="탭 역할">
+        <div class="me">
+          <div id="me-letter" class="letter">·</div>
+          <div>
+            <p id="me-role" class="role">확인 중</p>
+            <p id="me-desc" class="role-desc"></p>
+          </div>
+        </div>
+        <div>
+          <div class="card-title" style="margin-bottom:10px"><h2>지금 열려 있는 탭</h2><span class="hint">Web Locks 상태를 0.4초마다 확인</span></div>
+          <div id="tab-map" class="tab-map"></div>
+          <div id="route" class="route" aria-label="이 탭의 쿼리가 지나는 경로"></div>
+        </div>
+      </section>
+
+      <div class="grid-2">
+        <div class="stack">
+          <section class="card float" aria-labelledby="rows-heading">
+            <div class="card-title"><h2 id="rows-heading">공유 테이블 TabLog</h2><span class="hint" id="read-at"></span></div>
+            <div class="count-row"><b id="row-count">-</b><span>행 · 이 탭이 마지막으로 조회한 결과</span><button id="clear-button" class="btn small spacer" disabled>행 비우기</button></div>
+            <div id="rows" class="result"></div>
+          </section>
+
+          <section class="card float" aria-labelledby="events-heading">
+            <div class="card-title"><h2 id="events-heading">탭과 리더의 변화</h2><span class="hint">이 탭이 관찰한 순서</span></div>
+            <ul id="events" class="events"></ul>
+          </section>
+        </div>
+
+        <div class="stack">
+          <section class="card dark float" aria-labelledby="log-heading">
+            <div class="card-title"><h2 id="log-heading">이 탭이 보낸 SQL</h2><span class="log-legend" aria-label="배지 색"><span data-kind="read">조회</span><span data-kind="write">쓰기</span><span data-kind="schema">테이블 생성·삭제</span></span></div>
+            <ul id="log" class="log"></ul>
+          </section>
+
+          <section class="card float" aria-labelledby="console-heading">
+            <div class="card-title"><h2 id="console-heading">SQL 직접 실행</h2><span class="hint">⌘ / Ctrl + Enter</span></div>
+            <textarea id="console-input" class="sql" spellcheck="false" aria-label="실행할 SQL">SELECT source, COUNT(*) AS writes
+FROM TabLog
+GROUP BY source;</textarea>
+            <div class="console-foot"><span>콘솔의 SQL은 자동으로 다시 보내지 않습니다.</span><button id="console-run" class="btn filled small" disabled>실행</button></div>
+            <div id="console-output" class="result"></div>
+          </section>
+        </div>
+      </div>
+
+      <div class="more-list">
+        <details class="more">
+          <summary><span>확인할 점</span><span class="hint">화면 갱신 · leader lost · 리더 표시</span></summary>
+          <ul class="more-body notes">
+            <li>다른 탭이 쓴 행은 이 탭에서 다시 조회해야 보입니다. 화면 갱신은 앱이 구현합니다.</li>
+            <li>SQL은 리더 탭의 Worker가 실행합니다. 리더가 닫히는 순간 처리 중이던 쿼리는 <code>leader lost</code>로 실패할 수 있습니다. 반영 여부를 알 수 없으므로 이 페이지는 조회만 다시 보내고 쓰기는 다시 보내지 않습니다.</li>
+            <li>리더 표시는 이 데모가 Web Locks 상태를 읽어서 그린 것입니다. GlueSQL.js의 공개 API는 아닙니다.</li>
+          </ul>
+        </details>
+      </div>
+    </div>
+  </main>
+  <noscript><div class="page"><div class="blocker"><h2>JavaScript를 켜 주세요</h2></div></div></noscript>
+</body>
+</html>

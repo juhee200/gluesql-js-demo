@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>데모 3 · 저장소가 달라도 JOIN · GlueSQL.js</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/fonts/fonts.css">
+  <link rel="stylesheet" href="assets/site.css">
+  <script src="assets/file-guard.js"></script>
+  <script type="module" src="assets/join.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="wordmark" href="./">GlueSQL<span>.js</span></a>
+    <span class="event">FOSS for All 2026 데모</span>
+    <nav class="nav" aria-label="데모 목록">
+      <a href="./">홈</a>
+      <a href="todo.html">1 영속 저장</a>
+      <a href="tabs.html">2 멀티탭</a>
+      <a href="join.html" aria-current="page">3 혼합 JOIN</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">데모 3 · 혼합 저장소 JOIN</p>
+        <h1>저장소가 달라도 하나의 JOIN</h1>
+        <p class="lead">테이블을 만들 때 ENGINE으로 저장소를 고릅니다. 남는 기간이 다른 세 테이블을 SQL 하나로 합칩니다.</p>
+      </div>
+      <div class="head-side">
+        <code class="import-chip"><b>import</b> { gluesql } <b>from</b> '<mark>gluesql</mark>'</code>
+        <div class="status-row"><code>memory · localStorage · sessionStorage</code><span id="status" class="status" role="status">연결 중</span></div>
+      </div>
+    </div>
+
+    <div id="blocker" class="blocker" hidden></div>
+
+    <div id="app" class="stack">
+      <div class="steps-row">
+        <ol id="steps" class="steps" aria-label="순서">
+          <li class="step"><button id="prepare-button" class="step-pill" disabled><i class="step-num">1</i><span>테이블 만들고 한 행씩 넣기</span></button></li>
+          <li class="step"><button id="join-button" class="step-pill" disabled><i class="step-num">2</i><span>JOIN 실행</span></button></li>
+          <li class="step"><button id="reload-button" class="step-pill"><i class="step-num">3</i><span>새로고침 <small>memory만 사라짐</small></span></button></li>
+          <li class="step"><a id="open-tab" class="step-pill" href="join.html" target="_blank" rel="noopener"><i class="step-num">4</i><span>새 탭에서 열기 ↗ <small>sessionStorage도 없음</small></span></a></li>
+        </ol>
+        <button id="drop-button" class="btn small" disabled>세 테이블 지우기</button>
+      </div>
+      <p id="message" class="message" role="status" aria-live="polite"></p>
+
+      <div id="engines" class="engines"></div>
+
+      <div class="grid-2">
+        <div class="stack">
+          <section class="card float" aria-labelledby="join-heading">
+            <div class="card-title"><h2 id="join-heading">세 테이블을 합치는 쿼리</h2><span class="hint" id="join-meta"></span></div>
+            <div id="join-sql" class="code-block"></div>
+            <div id="join-result" class="join-result"></div>
+            <p id="join-note" class="small muted" style="margin-top:14px">2번을 누르면 세 저장소의 행을 id로 연결한 결과가 나옵니다.</p>
+          </section>
+
+          <section class="card float" aria-labelledby="console-heading">
+            <div class="card-title"><h2 id="console-heading">SQL 직접 실행</h2><span class="hint">⌘ / Ctrl + Enter</span></div>
+            <textarea id="console-input" class="sql" spellcheck="false" aria-label="실행할 SQL">UPDATE TalkPref SET theme = 'light' WHERE id = 1;</textarea>
+            <div class="console-foot"><span>값을 바꾼 뒤 2번을 다시 눌러 보세요.</span><button id="console-run" class="btn filled small" disabled>실행</button></div>
+            <div id="console-output" class="result"></div>
+          </section>
+        </div>
+
+        <section class="card dark float" aria-labelledby="log-heading">
+          <div class="card-title"><h2 id="log-heading">이 페이지가 실행한 SQL</h2><span class="log-legend" aria-label="배지 색"><span data-kind="read">조회</span><span data-kind="write">쓰기</span><span data-kind="schema">테이블 생성·삭제</span></span></div>
+          <ul id="log" class="log"></ul>
+        </section>
+      </div>
+
+      <div class="more-list">
+        <details class="more">
+          <summary><span>확인할 점</span><span class="hint">혼합 범위 · 남는 기간 · 용량</span></summary>
+          <ul class="more-body notes">
+            <li>섞어 쓴 저장소는 기본 <code>gluesql</code>의 memory·localStorage·sessionStorage입니다. OPFS는 별도 연결이며 이 JOIN에 포함되지 않습니다.</li>
+            <li>새로고침하면 memory 테이블이 사라집니다. 새 탭에서는 sessionStorage 테이블도 없습니다. 1번을 누르면 없는 테이블만 다시 만듭니다.</li>
+            <li>localStorage와 sessionStorage의 용량 한도와 삭제 정책은 그대로 적용됩니다.</li>
+          </ul>
+        </details>
+      </div>
+    </div>
+  </main>
+  <noscript><div class="page"><div class="blocker"><h2>JavaScript를 켜 주세요</h2></div></div></noscript>
+</body>
+</html>

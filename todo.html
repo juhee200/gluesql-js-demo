@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>데모 1 · 다시 열어도 남는 데이터 · GlueSQL.js</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/fonts/fonts.css">
+  <link rel="stylesheet" href="assets/site.css">
+  <script src="assets/file-guard.js"></script>
+  <script type="module" src="assets/todo.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="wordmark" href="./">GlueSQL<span>.js</span></a>
+    <span class="event">FOSS for All 2026 데모</span>
+    <nav class="nav" aria-label="데모 목록">
+      <a href="./">홈</a>
+      <a href="todo.html" aria-current="page">1 영속 저장</a>
+      <a href="tabs.html">2 멀티탭</a>
+      <a href="join.html">3 혼합 JOIN</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">데모 1 · OPFS 영속성</p>
+        <h1>다시 열어도 남는 데이터</h1>
+        <p class="lead">할 일을 브라우저 안의 파일에 저장합니다. 새로고침하거나 브라우저를 다시 열면 테이블을 다시 만들지 않고 조회만 합니다.</p>
+      </div>
+      <div class="head-side">
+        <code class="import-chip"><b>import</b> { gluesql } <b>from</b> '<mark>gluesql/opfs</mark>'</code>
+        <div class="status-row"><code id="file-label"></code><span id="status" class="status" role="status">연결 중</span></div>
+      </div>
+    </div>
+
+    <div id="blocker" class="blocker" hidden></div>
+
+    <div id="app" class="stack">
+      <ol id="steps" class="steps" aria-label="순서">
+        <li class="step"><button id="seed-button" class="step-pill" disabled><i class="step-num">1</i><span>테이블 만들고 예제 3건 넣기</span></button></li>
+        <li class="step"><button id="reload-button" class="step-pill" disabled><i class="step-num">2</i><span>새로고침</span></button></li>
+        <li class="step"><div class="step-pill passive"><i class="step-num">3</i><span id="step-check">오른쪽 기록에 SELECT만 남는지 확인</span></div></li>
+      </ol>
+
+      <p id="reload-notice" class="notice reload" role="status" hidden></p>
+
+      <div class="grid-2">
+        <div class="stack">
+          <section class="card float" aria-labelledby="todo-heading">
+            <div class="card-title"><h2 id="todo-heading">할 일</h2><span class="hint">테이블 TalkTodo</span></div>
+
+            <div id="setup" hidden>
+              <p class="empty">아직 TalkTodo 테이블이 없습니다. 위의 1번을 누르면 아래 SQL을 실행합니다.</p>
+              <div class="code-block" id="setup-sql"></div>
+            </div>
+
+            <div id="todo-ui" hidden>
+              <form id="todo-form" class="todo-form" autocomplete="off">
+                <input id="task-input" aria-label="할 일" placeholder="할 일을 입력하세요" maxlength="80" required>
+                <input id="tag-input" aria-label="태그" placeholder="태그" value="FOSS" maxlength="12" list="tag-options">
+                <datalist id="tag-options"><option value="FOSS"><option value="개인"><option value="업무"></datalist>
+                <button class="btn filled" type="submit">추가</button>
+              </form>
+              <ul id="todo-list" class="todo-list"></ul>
+              <div class="actions" style="margin-top:14px"><button id="reset-button" class="btn small spacer">테이블 지우기</button></div>
+            </div>
+            <p id="message" class="message" role="status" aria-live="polite"></p>
+          </section>
+
+          <section class="card float" aria-labelledby="stats-heading">
+            <div class="card-title"><h2 id="stats-heading">태그별 남은 일</h2><span class="hint">조회 결과를 화면에 그대로 사용</span></div>
+            <div id="stats" class="stats"></div>
+            <div class="code-block" id="stats-sql"></div>
+            <details class="compare">
+              <summary>같은 질문을 자바스크립트로 쓰면</summary>
+              <div class="code-block"><pre class="sql" id="js-code"></pre></div>
+              <p class="verdict" id="js-verdict"></p>
+            </details>
+          </section>
+        </div>
+
+        <div class="stack">
+          <section id="log-card" class="card dark float" aria-labelledby="log-heading">
+            <div class="card-title"><h2 id="log-heading">이 페이지가 실행한 SQL</h2><span class="log-legend" aria-label="배지 색"><span data-kind="read">조회</span><span data-kind="write">쓰기</span><span data-kind="schema">테이블 생성·삭제</span></span></div>
+            <ul id="log" class="log"></ul>
+          </section>
+
+          <section class="card float" aria-labelledby="console-heading">
+            <div class="card-title"><h2 id="console-heading">SQL 직접 실행</h2><span class="hint">⌘ / Ctrl + Enter</span></div>
+            <textarea id="console-input" class="sql" spellcheck="false" aria-label="실행할 SQL">SELECT * FROM TalkTodo ORDER BY id;</textarea>
+            <div class="console-foot"><span>같은 OPFS 연결의 query()로 실행합니다.</span><button id="console-run" class="btn filled small">실행</button></div>
+            <div id="console-output" class="result"></div>
+          </section>
+        </div>
+      </div>
+
+      <div class="more-list">
+        <details class="more">
+          <summary><span>데이터가 있는 곳</span><span class="hint" id="storage-summary">DB 서버 없음 · 정적 파일 서버만 사용</span></summary>
+          <dl class="facts more-body">
+            <div class="fact"><dt>OPFS 파일</dt><dd><code id="fact-file">-</code><small id="fact-file-detail"></small></dd></div>
+            <div class="fact"><dt>Origin</dt><dd><code id="fact-origin">-</code><small>같은 Origin·같은 브라우저 프로필에서 다시 읽습니다.</small></dd></div>
+            <div class="fact"><dt>Origin 저장소 쿼터</dt><dd id="fact-quota">-<small></small></dd></div>
+            <div class="fact"><dt>COOP/COEP 응답 헤더</dt><dd id="fact-headers">-<small></small></dd></div>
+          </dl>
+        </details>
+        <details class="more" id="dump-section">
+          <summary><span>브라우저 밖으로 옮기기 · dump()와 restore()</span><span class="hint">스키마와 데이터를 SQL 텍스트로</span></summary>
+          <div class="more-body">
+            <div class="actions">
+              <button id="dump-button" class="btn filled">dump() 실행</button>
+              <button id="download-button" class="btn" disabled>.sql 파일로 받기</button>
+              <button id="restore-button" class="btn" disabled>메모리 DB에 restore()</button>
+              <span id="dump-message" class="small muted"></span>
+            </div>
+            <div id="dump-output" class="code-block dump-out" hidden></div>
+          </div>
+        </details>
+      </div>
+    </div>
+  </main>
+  <noscript><div class="page"><div class="blocker"><h2>JavaScript를 켜 주세요</h2></div></div></noscript>
+</body>
+</html>
