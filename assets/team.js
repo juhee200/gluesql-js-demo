@@ -1,15 +1,11 @@
 // 데모 4 · gluesql/opfs/team. 할 일 목록은 이 기기의 OPFS 파일을 조회한 결과이고, 쓰기는 원격 파일이 받아 줘야 끝난다.
 import {
   $, el, sqlText, errorMessage, sqlBlock, formatBytes, clock, reloadOnRestore, isSubmitEnter, setSteps, setStatus,
-  showMessage, showBlocker, printable, statementType, sessionSuffix,
+  showMessage, showBlocker, printable, statementType, sessionSuffix, LANG,
 } from './common.js';
 
 const params = new URLSearchParams(location.search);
-// 기본 화면은 영어다. ?lang=ko 또는 상단의 「한국어」로 바꾸면 이 브라우저가 그 선택을 기억한다.
-const LANG_KEY = 'gluesql-team-demo:lang';
-const LANGS = ['en', 'ko'];
-if (LANGS.includes(params.get('lang'))) localStorage.setItem(LANG_KEY, params.get('lang'));
-const LANG = LANGS.includes(localStorage.getItem(LANG_KEY)) ? localStorage.getItem(LANG_KEY) : 'en';
+// 화면 언어(LANG)는 다른 페이지와 같이 assets/i18n.js가 정한다. 이 페이지의 문구는 아래 사전에 두 언어로 적는다.
 
 const TEXT = {
   ko: {
@@ -624,12 +620,6 @@ function openAsSomeoneElse() {
 $('#who').textContent = who;
 $('#file-label').textContent = fileName;
 $('#notes').replaceChildren(...TEXT[LANG].notes.map((note) => el('li', { textContent: note })));
-
-const langLink = $('#lang-link');
-const otherUrl = new URL(location.href);
-otherUrl.searchParams.set('lang', LANG === 'ko' ? 'en' : 'ko');
-langLink.textContent = t('otherLang');
-langLink.href = otherUrl.href;
 
 const setupForm = $('#setup-form');
 setupForm.addEventListener('change', () => {

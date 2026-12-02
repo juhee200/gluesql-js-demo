@@ -1,6 +1,6 @@
 // 데모 2 · gluesql/opfs/shared. 여러 탭이 같은 namespace의 DB 하나를 쓴다.
 import {
-  $, el, sqlText, errorMessage, isLeaderLost, sessionSuffix, createQueryLog, createRunner, setStatus, setSteps,
+  $, el, t, sqlText, errorMessage, isLeaderLost, sessionSuffix, createQueryLog, createRunner, setStatus, setSteps,
   showMessage, showBlocker, checkEnvironment, mountConsole, clock, reloadOnRestore,
 } from './common.js';
 
@@ -49,7 +49,7 @@ async function claimLetter() {
     });
     if (claimed) return letter;
   }
-  throw new Error('탭 이름으로 쓸 글자가 남아 있지 않습니다.');
+  throw new Error(t('탭 이름으로 쓸 글자가 남아 있지 않습니다.'));
 }
 
 function drawFavicon(letter, leading) {
@@ -74,18 +74,18 @@ function addEvent(text, strong = false) {
 }
 
 const ROLE = {
-  leader: { label: '리더', desc: '이 탭이 DB 파일을 열고, 모든 탭의 쿼리를 실행합니다.' },
-  follower: { label: '팔로워', desc: '이 탭의 쿼리는 리더 탭으로 전달되어 실행됩니다.' },
-  waiting: { label: '승계 대기', desc: '리더가 없습니다. 남은 탭 중 하나가 잠금을 얻는 중입니다.' },
+  leader: { label: t('리더'), desc: t('이 탭이 DB 파일을 열고, 모든 탭의 쿼리를 실행합니다.') },
+  follower: { label: t('팔로워'), desc: t('이 탭의 쿼리는 리더 탭으로 전달되어 실행됩니다.') },
+  waiting: { label: t('승계 대기'), desc: t('리더가 없습니다. 남은 탭 중 하나가 잠금을 얻는 중입니다.') },
 };
 
 function renderRole({ letters, leader }) {
   const role = leader === me ? 'leader' : leader ? 'follower' : 'waiting';
   $('#banner').dataset.role = role;
   document.body.dataset.role = role;
-  $('#me-role').textContent = `${me} 탭 · ${ROLE[role].label}`;
+  $('#me-role').textContent = t('{me} 탭 · {role}', { me, role: ROLE[role].label });
   $('#me-desc').textContent = ROLE[role].desc;
-  document.title = `${me} ${ROLE[role].label} · GlueSQL.js 멀티탭`;
+  document.title = t('{me} {role} · GlueSQL.js 멀티탭', { me, role: ROLE[role].label });
   drawFavicon(me, role === 'leader');
 
   $('#tab-map').replaceChildren(
@@ -94,29 +94,29 @@ function renderRole({ letters, leader }) {
         'span',
         { class: 'tab-chip', dataset: { leader: String(letter === leader), me: String(letter === me) } },
         el('i', { textContent: letter }),
-        [letter === leader ? '리더' : '팔로워', letter === me ? '이 탭' : null].filter(Boolean).join(' · '),
+        [letter === leader ? t('리더') : t('팔로워'), letter === me ? t('이 탭') : null].filter(Boolean).join(' · '),
       ),
     ),
   );
 
   const node = (text, className = '') => el('span', { class: className, textContent: text });
-  const path = [node(`이 탭 ${me}`, 'me-node')];
-  if (role === 'follower') path.push(node('BroadcastChannel'), node(`리더 ${leader}`));
+  const path = [node(t('이 탭 {me}', { me }), 'me-node')];
+  if (role === 'follower') path.push(node('BroadcastChannel'), node(t('리더 {leader}', { leader })));
   if (role !== 'waiting') path.push(node('Worker'), node(fileName, 'file'));
-  else path.push(node('새 리더를 기다리는 중'));
+  else path.push(node(t('새 리더를 기다리는 중')));
   $('#route').replaceChildren(...path.flatMap((item, index) => (index ? ['→', item] : [item])));
 }
 
 function recordChanges(previous, current) {
   if (previous === null) {
-    addEvent(current.leader ? `현재 리더는 ${current.leader} 탭입니다.` : '리더가 아직 없습니다.');
+    addEvent(current.leader ? t('현재 리더는 {leader} 탭입니다.', { leader: current.leader }) : t('리더가 아직 없습니다.'));
     return;
   }
-  for (const letter of current.letters.filter((item) => !previous.letters.includes(item))) addEvent(`${letter} 탭이 열렸습니다.`);
-  for (const letter of previous.letters.filter((item) => !current.letters.includes(item))) addEvent(`${letter} 탭이 닫혔습니다.`);
+  for (const letter of current.letters.filter((item) => !previous.letters.includes(item))) addEvent(t('{letter} 탭이 열렸습니다.', { letter }));
+  for (const letter of previous.letters.filter((item) => !current.letters.includes(item))) addEvent(t('{letter} 탭이 닫혔습니다.', { letter }));
   if (previous.leader !== current.leader) {
-    if (current.leader === null) addEvent(`리더 ${previous.leader} 탭이 사라졌습니다. 승계를 기다립니다.`, true);
-    else addEvent(`리더: ${previous.leader ?? '없음'} → ${current.leader}`, true);
+    if (current.leader === null) addEvent(t('리더 {leader} 탭이 사라졌습니다. 승계를 기다립니다.', { leader: previous.leader }), true);
+    else addEvent(t('리더: {from} → {to}', { from: previous.leader ?? t('없음'), to: current.leader }), true);
     // 리더였던 탭이 닫히고 다른 탭이 리더가 된 경우만 인계로 센다. 첫 리더 선출은 세지 않는다.
     if (current.leader !== null && lastLeader !== null && lastLeader !== current.leader) seen.failover = true;
   }
@@ -141,15 +141,15 @@ async function poll() {
       updateSteps();
     }
   } catch {
-    $('#me-role').textContent = `${me} 탭 · 역할 표시 불가`;
+    $('#me-role').textContent = t('{me} 탭 · 역할 표시 불가', { me });
   }
 }
 
 function renderRows(rows) {
   $('#row-count').textContent = String(rows.length);
-  $('#read-at').textContent = `마지막 조회 ${clock()}`;
+  $('#read-at').textContent = t('마지막 조회 {time}', { time: clock() });
   if (rows.length === 0) {
-    $('#rows').replaceChildren(el('p', { class: 'result-note', textContent: '아직 행이 없습니다. 이 탭에서 한 행을 써 보세요.' }));
+    $('#rows').replaceChildren(el('p', { class: 'result-note', textContent: t('아직 행이 없습니다. 이 탭에서 한 행을 써 보세요.') }));
     return;
   }
   const table = el('table', { class: 'result-table' });
@@ -171,12 +171,12 @@ function renderRows(rows) {
 async function read() {
   for (let attempt = 0; ; attempt += 1) {
     try {
-      const [{ rows }] = await run(SQL.read, { tag: attempt ? `조회 재시도 ${attempt}` : '조회' });
+      const [{ rows }] = await run(SQL.read, { tag: attempt ? t('조회 재시도 {n}', { n: attempt }) : t('조회') });
       renderRows(rows);
       return;
     } catch (error) {
       if (attempt >= 4 || !isLeaderLost(error)) throw error;
-      showMessage('리더가 바뀌는 중입니다. 조회만 다시 보냅니다.');
+      showMessage(t('리더가 바뀌는 중입니다. 조회만 다시 보냅니다.'));
       await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
     }
   }
@@ -186,15 +186,15 @@ async function read() {
 async function write() {
   const sql = `INSERT INTO TabLog\nSELECT COALESCE(MAX(id), 0) + 1, ${sqlText(me)}, ${sqlText(clock())}\nFROM TabLog;`;
   try {
-    await run(sql, { tag: '쓰기' });
+    await run(sql, { tag: t('쓰기') });
   } catch (error) {
     if (!isLeaderLost(error)) throw error;
-    showMessage('leader lost: 이 쓰기가 반영됐는지 알 수 없습니다. 다시 보내지 않았습니다. "다시 조회"로 확인해 주세요.', true);
+    showMessage(t('leader lost: 이 쓰기가 반영됐는지 알 수 없습니다. 다시 보내지 않았습니다. "다시 조회"로 확인해 주세요.'), true);
     return;
   }
   seen.wrote = true;
   await read();
-  showMessage(`${me} 탭의 쓰기를 마쳤습니다. 다른 탭에서 "다시 조회"를 눌러 보세요.`);
+  showMessage(t('{me} 탭의 쓰기를 마쳤습니다. 다른 탭에서 "다시 조회"를 눌러 보세요.', { me }));
 }
 
 async function act(work) {
@@ -239,25 +239,25 @@ async function connect() {
 
   const { gluesql } = await import('../vendor/gluesql/gluesql.opfs.shared.js');
   db = gluesql({ namespace });
-  await run(SQL.create, { tag: '준비' });
+  await run(SQL.create, { tag: t('준비') });
   // 첫 쿼리가 끝났으면 리더가 정해진 상태다. 다음 확인 주기를 기다리지 않고 역할을 다시 그린다.
   await poll();
   await read();
-  setStatus('ready', '연결됨');
+  setStatus('ready', t('연결됨'));
   setControls();
-  showMessage('위 순서대로 눌러 보세요. 1번으로 탭을 더 연 뒤 탭마다 한 행씩 씁니다.');
+  showMessage(t('위 순서대로 눌러 보세요. 1번으로 탭을 더 연 뒤 탭마다 한 행씩 씁니다.'));
 }
 
 $('#write-button').addEventListener('click', () => act(write));
 $('#read-button').addEventListener('click', () => act(async () => {
   await read();
   seen.read = true;
-  showMessage('같은 DB 파일에서 다시 조회했습니다.');
+  showMessage(t('같은 DB 파일에서 다시 조회했습니다.'));
 }));
 $('#clear-button').addEventListener('click', () => {
-  if (!confirm('TabLog의 모든 행을 지웁니다. 계속할까요?')) return;
+  if (!confirm(t('TabLog의 모든 행을 지웁니다. 계속할까요?'))) return;
   act(async () => {
-    await run(SQL.clear, { tag: '비우기' });
+    await run(SQL.clear, { tag: t('비우기') });
     await read();
   });
 });
@@ -265,11 +265,11 @@ mountConsole({ input: $('#console-input'), button: $('#console-run'), output: $(
 
 reloadOnRestore();
 connect().catch((error) => {
-  setStatus('error', '연결 실패');
+  setStatus('error', t('연결 실패'));
   showBlocker({
-    title: '공유 DB에 연결하지 못했습니다',
-    paragraphs: ['다른 탭을 모두 닫고 이 페이지를 새로고침해 주세요.'],
+    title: t('공유 DB에 연결하지 못했습니다'),
+    paragraphs: [t('다른 탭을 모두 닫고 이 페이지를 새로고침해 주세요.')],
     detail: errorMessage(error),
-    actions: [el('button', { class: 'btn', textContent: '다시 시도', onclick: () => location.reload() })],
+    actions: [el('button', { class: 'btn', textContent: t('다시 시도'), onclick: () => location.reload() })],
   });
 });

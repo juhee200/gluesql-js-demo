@@ -1,13 +1,13 @@
 // 데모 3 · 기본 gluesql. 테이블마다 ENGINE으로 저장소를 고르고 한 쿼리로 JOIN한다.
 import {
-  $, el, sqlText, errorMessage, sqlBlock, createQueryLog, createRunner, setStatus, setSteps, showMessage, showBlocker,
+  $, el, t, sqlText, errorMessage, sqlBlock, createQueryLog, createRunner, setStatus, setSteps, showMessage, showBlocker,
   checkEnvironment, mountConsole, renderPayloads, reloadOnRestore,
 } from './common.js';
 
 const ENGINES = [
-  { table: 'TalkCache', engine: 'memory', column: 'task', value: '발표 준비', title: '잠깐 쓸 캐시', life: '새로고침하면 사라집니다.', storage: null },
-  { table: 'TalkPref', engine: 'localStorage', column: 'theme', value: 'dark', title: '다음에도 남길 설정', life: '브라우저를 다시 열어도 남습니다.', storage: () => localStorage },
-  { table: 'TalkDraft', engine: 'sessionStorage', column: 'body', value: '데모 메모', title: '탭 안의 초안', life: '새로고침해도 남습니다. 새 탭에는 없습니다.', storage: () => sessionStorage },
+  { table: 'TalkCache', engine: 'memory', column: 'task', value: t('발표 준비'), title: t('잠깐 쓸 캐시'), life: t('새로고침하면 사라집니다.'), storage: null },
+  { table: 'TalkPref', engine: 'localStorage', column: 'theme', value: 'dark', title: t('다음에도 남길 설정'), life: t('브라우저를 다시 열어도 남습니다.'), storage: () => localStorage },
+  { table: 'TalkDraft', engine: 'sessionStorage', column: 'body', value: t('데모 메모'), title: t('탭 안의 초안'), life: t('새로고침해도 남습니다. 새 탭에는 없습니다.'), storage: () => sessionStorage },
 ];
 
 const createSql = (item) => `CREATE TABLE ${item.table} (id INTEGER, ${item.column} TEXT) ENGINE = ${item.engine};`;
@@ -30,7 +30,7 @@ function buildCards() {
     const state = el('div', { class: 'state result' });
     const keyList = el('ul');
     const keySummary = el('summary');
-    const keys = item.storage ? el('details', { class: 'keys' }, keySummary, keyList) : el('p', { class: 'keys', textContent: '이 페이지의 메모리에만 있습니다. Web Storage 키를 만들지 않습니다.' });
+    const keys = item.storage ? el('details', { class: 'keys' }, keySummary, keyList) : el('p', { class: 'keys', textContent: t('이 페이지의 메모리에만 있습니다. Web Storage 키를 만들지 않습니다.') });
     const card = el(
       'section',
       { class: 'card float engine', dataset: { engine: item.engine } },
@@ -51,21 +51,21 @@ function renderCards() {
     const { card, state, keyList, keySummary } = cards.get(item.table);
     const rows = rowsByTable.get(item.table);
     card.dataset.exists = String(rows !== undefined);
-    if (rows === undefined) state.replaceChildren(`${item.table} 테이블 없음`);
+    if (rows === undefined) state.replaceChildren(t('{table} 테이블 없음', { table: item.table }));
     else renderPayloads(state, [{ type: 'SELECT', rows }], { columns: ['id', item.column] });
 
     if (!item.storage) continue;
     // GlueSQL이 이 저장소에 실제로 만든 키: 스키마 하나와 테이블 전체 행 하나.
     const storage = item.storage();
     const names = [`gluesql-schema/${item.table}`, `gluesql-data/${item.table}`].filter((name) => storage.getItem(name) !== null);
-    keySummary.textContent = `실제 ${item.engine} 키 ${names.length}개`;
+    keySummary.textContent = t('실제 {engine} 키 {n}개', { engine: item.engine, n: names.length });
     keyList.replaceChildren(...names.map((name) => el('li', {}, el('code', { textContent: name }), el('span', { textContent: storage.getItem(name) }))));
   }
 }
 
 // 어떤 테이블이 있는지 확인하고, 있는 테이블의 행을 읽는다.
 async function sync() {
-  const [{ tables }] = await run('SHOW TABLES;', { tag: '확인' });
+  const [{ tables }] = await run('SHOW TABLES;', { tag: t('확인') });
   rowsByTable.clear();
   for (const item of ENGINES.filter((engine) => tables.includes(engine.table))) {
     const [{ rows }] = await run(`SELECT * FROM ${item.table};`, { tag: item.engine, mark: item.engine });
@@ -79,9 +79,9 @@ function describeState() {
   const label = (item) => `${item.table}(${item.engine})`;
   const present = ENGINES.filter((item) => rowsByTable.has(item.table));
   const missing = ENGINES.filter((item) => !rowsByTable.has(item.table));
-  if (present.length === 0) return '아직 테이블이 없습니다. 1번을 눌러 세 저장소에 테이블을 만들어 주세요.';
-  if (missing.length === 0) return '세 테이블이 모두 있습니다. 2번을 눌러 JOIN해 보세요.';
-  return `남아 있는 테이블: ${present.map(label).join(', ')}. 없는 테이블: ${missing.map(label).join(', ')}.`;
+  if (present.length === 0) return t('아직 테이블이 없습니다. 1번을 눌러 세 저장소에 테이블을 만들어 주세요.');
+  if (missing.length === 0) return t('세 테이블이 모두 있습니다. 2번을 눌러 JOIN해 보세요.');
+  return t('남아 있는 테이블: {present}. 없는 테이블: {missing}.', { present: present.map(label).join(', '), missing: missing.map(label).join(', ') });
 }
 
 // 없는 테이블만 만들고, 비어 있는 테이블에만 한 행을 넣는다.
@@ -102,7 +102,7 @@ async function join() {
   const note = $('#join-note');
   try {
     const [{ rows }] = await run(JOIN_SQL, { tag: 'JOIN' });
-    $('#join-meta').textContent = `${rows.length}행`;
+    $('#join-meta').textContent = t('{n}행', { n: rows.length });
     result.replaceChildren(
       ...rows.flatMap((row) =>
         ENGINES.map((item) =>
@@ -116,14 +116,14 @@ async function join() {
         ),
       ),
     );
-    note.textContent = rows.length ? '저장소가 다른 세 테이블의 값이 한 행으로 나왔습니다.' : '조건에 맞는 행이 없습니다. 세 테이블에 같은 id의 행이 있어야 합니다.';
+    note.textContent = rows.length ? t('저장소가 다른 세 테이블의 값이 한 행으로 나왔습니다.') : t('조건에 맞는 행이 없습니다. 세 테이블에 같은 id의 행이 있어야 합니다.');
     seen.joined = rows.length > 0;
-    if (seen.joined) showMessage('JOIN 결과가 나왔습니다. 3번 새로고침을 누르면 memory 테이블만 사라집니다.');
+    if (seen.joined) showMessage(t('JOIN 결과가 나왔습니다. 3번 새로고침을 누르면 memory 테이블만 사라집니다.'));
   } catch (error) {
     const missing = errorMessage(error).match(/table not found: (\w+)/)?.[1];
-    $('#join-meta').textContent = '실패';
+    $('#join-meta').textContent = t('실패');
     result.replaceChildren();
-    note.textContent = missing ? `${missing} 테이블이 없어서 JOIN할 수 없습니다. 1번을 눌러 없는 테이블을 다시 만들어 주세요.` : `오류: ${errorMessage(error)}`;
+    note.textContent = missing ? t('{table} 테이블이 없어서 JOIN할 수 없습니다. 1번을 눌러 없는 테이블을 다시 만들어 주세요.', { table: missing }) : t('오류: {detail}', { detail: errorMessage(error) });
     seen.joined = false;
     // 테이블이 없다는 오류라면 카드가 실제 상태와 다를 수 있다. 다시 확인해 카드를 맞춘다.
     if (missing) await sync();
@@ -174,7 +174,7 @@ async function connect() {
   seen.reloaded = navigation?.type === 'reload' && !has('TalkCache') && has('TalkPref') && has('TalkDraft');
   seen.newTab = navigation?.type !== 'reload' && !has('TalkCache') && has('TalkPref') && !has('TalkDraft');
   updateSteps();
-  setStatus('ready', '연결됨');
+  setStatus('ready', t('연결됨'));
   setControls();
   showMessage(describeState());
 }
@@ -183,7 +183,7 @@ $('#prepare-button').addEventListener('click', () => act(prepare));
 $('#join-button').addEventListener('click', () => act(join));
 $('#reload-button').addEventListener('click', () => location.reload());
 $('#drop-button').addEventListener('click', () => {
-  if (confirm('TalkCache, TalkPref, TalkDraft 테이블을 지웁니다. 계속할까요?')) act(dropAll);
+  if (confirm(t('TalkCache, TalkPref, TalkDraft 테이블을 지웁니다. 계속할까요?'))) act(dropAll);
 });
 mountConsole({
   input: $('#console-input'),
@@ -198,6 +198,6 @@ mountConsole({
 
 reloadOnRestore();
 connect().catch((error) => {
-  setStatus('error', '연결 실패');
-  showBlocker({ title: '데모를 시작하지 못했습니다', detail: errorMessage(error) });
+  setStatus('error', t('연결 실패'));
+  showBlocker({ title: t('데모를 시작하지 못했습니다'), detail: errorMessage(error) });
 });

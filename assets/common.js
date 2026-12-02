@@ -1,4 +1,7 @@
-// 세 데모가 함께 쓰는 화면 도구. GlueSQL 호출은 각 페이지 모듈이 한다.
+// 데모들이 함께 쓰는 화면 도구. GlueSQL 호출은 각 페이지 모듈이 한다.
+import { t, LANG } from './i18n.js';
+
+export { t, LANG };
 
 export const $ = (selector, root = document) => root.querySelector(selector);
 
@@ -62,18 +65,18 @@ export function printable(value) {
   return String(value);
 }
 
-const AFFECTED = { INSERT: '추가', UPDATE: '수정', DELETE: '삭제' };
+const AFFECTED = { INSERT: '{n}행 추가', UPDATE: '{n}행 수정', DELETE: '{n}행 삭제' };
 
 export function summarize(payloads) {
   return payloads
     .map((payload) => {
-      if (Array.isArray(payload.rows)) return `${payload.rows.length}행 조회`;
-      if (Array.isArray(payload.columns)) return `열 ${payload.columns.length}개`;
-      if (payload.type in AFFECTED) return `${payload.affected}행 ${AFFECTED[payload.type]}`;
-      if (payload.type === 'CREATE TABLE') return '테이블 생성';
-      if (payload.type === 'DROP TABLE') return '테이블 삭제';
-      if (payload.type === 'SHOW TABLES') return `테이블 ${payload.tables.length}개`;
-      return payload.type ?? '완료';
+      if (Array.isArray(payload.rows)) return t('{n}행 조회', { n: payload.rows.length });
+      if (Array.isArray(payload.columns)) return t('열 {n}개', { n: payload.columns.length });
+      if (payload.type in AFFECTED) return t(AFFECTED[payload.type], { n: payload.affected });
+      if (payload.type === 'CREATE TABLE') return t('테이블 생성');
+      if (payload.type === 'DROP TABLE') return t('테이블 삭제');
+      if (payload.type === 'SHOW TABLES') return t('테이블 {n}개', { n: payload.tables.length });
+      return payload.type ?? t('완료');
     })
     .join(' · ');
 }
@@ -85,12 +88,12 @@ export function renderPayloads(container, payloads, { columns: order } = {}) {
     // SHOW COLUMNS는 rows 대신 columns([{ name, type }])를 돌려준다. 같은 표로 그린다.
     const payload = Array.isArray(source.columns) ? { ...source, rows: source.columns } : source;
     if (!Array.isArray(payload.rows)) {
-      const text = payload.type === 'SHOW TABLES' ? `테이블: ${payload.tables.join(', ') || '없음'}` : summarize([payload]);
+      const text = payload.type === 'SHOW TABLES' ? t('테이블: {list}', { list: payload.tables.join(', ') || t('없음') }) : summarize([payload]);
       container.append(el('p', { class: 'result-note', textContent: text }));
       continue;
     }
     if (payload.rows.length === 0) {
-      container.append(el('p', { class: 'result-note', textContent: '조회 결과가 0행입니다.' }));
+      container.append(el('p', { class: 'result-note', textContent: t('조회 결과가 0행입니다.') }));
       continue;
     }
     const columns = order ?? [...new Set(payload.rows.flatMap((row) => Object.keys(row)))];
@@ -119,7 +122,7 @@ export const statementType = (sql) => sql.trim().split(/\s+/, 1)[0].toUpperCase(
 
 // 이 페이지가 GlueSQL에 보낸 SQL을 최신순으로 쌓는다. 성공한 문장은 종류별로 센다.
 export function createQueryLog(list, { limit = 30 } = {}) {
-  const empty = el('li', { class: 'log-empty', textContent: '아직 실행한 SQL이 없습니다.' });
+  const empty = el('li', { class: 'log-empty', textContent: t('아직 실행한 SQL이 없습니다.') });
   const counts = {};
   list.replaceChildren(empty);
   return {
@@ -131,7 +134,7 @@ export function createQueryLog(list, { limit = 30 } = {}) {
       const meta = el('div', { class: 'log-meta' }, el('span', { class: 'log-type', dataset: { kind: KINDS[type] ?? 'other' }, textContent: type }));
       if (tag) meta.append(el('span', { class: 'log-tag', dataset: mark ? { mark } : {}, textContent: tag }));
       meta.append(
-        el('span', { class: 'log-summary', textContent: error ? `오류: ${error}` : summarize(payloads) }),
+        el('span', { class: 'log-summary', textContent: error ? t('오류: {detail}', { detail: error }) : summarize(payloads) }),
         el('span', { class: 'log-ms', textContent: `${ms.toFixed(1)} ms` }),
       );
       list.prepend(el('li', { class: error ? 'log-item error' : 'log-item' }, meta, sqlBlock(sql)));
@@ -193,22 +196,22 @@ const SERVE_COMMAND = 'python3 -m http.server 8766 --bind 127.0.0.1';
 // OPFS와 Worker는 HTTPS 또는 localhost에서만 동작한다. 조건이 맞지 않으면 안내를 띄우고 false를 돌려준다.
 export function checkEnvironment({ opfs = false, multiTab = false } = {}) {
   if (location.protocol === 'file:' || !isSecureContext) {
-    setStatus('error', '로컬 서버 필요');
+    setStatus('error', t('로컬 서버 필요'));
     showBlocker({
-      title: 'localhost 또는 HTTPS로 열어 주세요',
-      paragraphs: ['이 데모는 Worker와 OPFS를 사용합니다. HTTPS 또는 localhost 주소에서만 실행됩니다. 이 사이트의 폴더에서 아래 명령을 실행한 뒤 http://127.0.0.1:8766/ 로 접속합니다.'],
+      title: t('localhost 또는 HTTPS로 열어 주세요'),
+      paragraphs: [t('이 데모는 Worker와 OPFS를 사용합니다. HTTPS 또는 localhost 주소에서만 실행됩니다. 이 사이트의 폴더에서 아래 명령을 실행한 뒤 http://127.0.0.1:8766/ 로 접속합니다.')],
       detail: SERVE_COMMAND,
     });
     return false;
   }
   if (opfs && !navigator.storage?.getDirectory) {
-    setStatus('error', 'OPFS 미지원');
-    showBlocker({ title: '이 브라우저는 OPFS를 지원하지 않습니다', paragraphs: ['최신 Chrome, Edge, Firefox, Safari에서 열어 주세요.'] });
+    setStatus('error', t('OPFS 미지원'));
+    showBlocker({ title: t('이 브라우저는 OPFS를 지원하지 않습니다'), paragraphs: [t('최신 Chrome, Edge, Firefox, Safari에서 열어 주세요.')] });
     return false;
   }
   if (multiTab && (!navigator.locks?.query || typeof BroadcastChannel === 'undefined')) {
-    setStatus('error', '멀티탭 미지원');
-    showBlocker({ title: '멀티탭 데모에는 Web Locks와 BroadcastChannel이 필요합니다', paragraphs: ['두 API가 없는 브라우저에서 gluesql/opfs/shared는 한 탭 전용으로 동작합니다.'] });
+    setStatus('error', t('멀티탭 미지원'));
+    showBlocker({ title: t('멀티탭 데모에는 Web Locks와 BroadcastChannel이 필요합니다'), paragraphs: [t('두 API가 없는 브라우저에서 gluesql/opfs/shared는 한 탭 전용으로 동작합니다.')] });
     return false;
   }
   return true;
@@ -226,7 +229,7 @@ export function mountConsole({ input, button, output, run, after }) {
     busy = true;
     button.disabled = true;
     try {
-      renderPayloads(output, await run(sql, { tag: '콘솔' }));
+      renderPayloads(output, await run(sql, { tag: t('콘솔') }));
     } catch (error) {
       renderError(output, error);
     } finally {

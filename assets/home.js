@@ -1,5 +1,5 @@
 // 홈 · 기본 gluesql(메모리)로 SQL 한 줄을 실행하고, 데모에 필요한 브라우저 조건을 표시한다.
-import { $, el, errorMessage, setStatus, checkEnvironment, renderPayloads, renderError, formatBytes, isSubmitEnter } from './common.js';
+import { $, el, t, errorMessage, setStatus, checkEnvironment, renderPayloads, renderError, formatBytes, isSubmitEnter } from './common.js';
 
 let db = null;
 
@@ -12,7 +12,7 @@ async function execute() {
     setStatus('ready', `${(performance.now() - started).toFixed(1)} ms`);
   } catch (error) {
     renderError($('#console-output'), error);
-    setStatus('ready', '오류');
+    setStatus('ready', t('오류'));
   }
 }
 
@@ -24,12 +24,12 @@ async function renderChecks() {
     // 쿼터를 알려 주지 않는 브라우저에서는 항목만 표시한다.
   }
   const checks = [
-    { ok: isSecureContext, name: '보안 컨텍스트', detail: `${location.origin} · HTTPS 또는 localhost` },
-    { ok: Boolean(navigator.storage?.getDirectory), name: 'OPFS', detail: '데모 1·2의 DB 파일을 저장합니다.' },
-    { ok: typeof Worker !== 'undefined', name: 'Worker', detail: '파일 작업과 SQL 실행을 화면 스레드 밖에서 합니다.' },
-    { ok: Boolean(navigator.locks) && typeof BroadcastChannel !== 'undefined', name: 'Web Locks · BroadcastChannel', detail: '데모 2의 리더 선출과 쿼리 전달에 씁니다.' },
-    { ok: !self.crossOriginIsolated, name: 'COOP/COEP 헤더 없이 실행', detail: `crossOriginIsolated = ${self.crossOriginIsolated}` },
-    { ok: quota !== null, name: 'Origin 저장소 쿼터', detail: quota === null ? '확인하지 못했습니다.' : `${formatBytes(quota)} · 브라우저와 기기 상태에 따라 달라집니다.` },
+    { ok: isSecureContext, name: t('보안 컨텍스트'), detail: t('{origin} · HTTPS 또는 localhost', { origin: location.origin }) },
+    { ok: Boolean(navigator.storage?.getDirectory), name: 'OPFS', detail: t('데모 1·2의 DB 파일을 저장합니다.') },
+    { ok: typeof Worker !== 'undefined', name: 'Worker', detail: t('파일 작업과 SQL 실행을 화면 스레드 밖에서 합니다.') },
+    { ok: Boolean(navigator.locks) && typeof BroadcastChannel !== 'undefined', name: 'Web Locks · BroadcastChannel', detail: t('데모 2의 리더 선출과 쿼리 전달에 씁니다.') },
+    { ok: !self.crossOriginIsolated, name: t('COOP/COEP 헤더 없이 실행'), detail: `crossOriginIsolated = ${self.crossOriginIsolated}` },
+    { ok: quota !== null, name: t('Origin 저장소 쿼터'), detail: quota === null ? t('확인하지 못했습니다.') : t('{size} · 브라우저와 기기 상태에 따라 달라집니다.', { size: formatBytes(quota) }) },
   ];
   $('#checks').replaceChildren(
     ...checks.map((check) =>
@@ -65,6 +65,6 @@ $('#console-input').addEventListener('keydown', (event) => {
 });
 
 start().catch((error) => {
-  setStatus('error', '엔진을 불러오지 못했습니다');
+  setStatus('error', t('엔진을 불러오지 못했습니다'));
   renderError($('#console-output'), errorMessage(error));
 });

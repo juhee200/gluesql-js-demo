@@ -25,7 +25,12 @@ const steps = page => page.locator('#steps .step').evaluateAll(ns => ns.map(n =>
 
 (async () => {
   const userDir = fs.mkdtempSync(path.join(os.tmpdir(), 'glue-e2e-'));
-  const launch = () => chromium.launchPersistentContext(userDir, { viewport: { width: 1440, height: 900 } });
+  // 기본 화면은 영어다. 이 스크립트는 한국어 화면의 문구로 확인하므로 한국어를 고른 상태로 시작한다. 영어 화면은 tests/en.e2e.cjs가 확인한다.
+  const launch = async () => {
+    const context = await chromium.launchPersistentContext(userDir, { viewport: { width: 1440, height: 900 } });
+    await context.addInitScript(() => { try { localStorage.setItem('gluesql-demo:lang', 'ko'); } catch {} });
+    return context;
+  };
   let ctx = await launch();
 
   // ---------- 홈 ----------
@@ -65,7 +70,7 @@ const steps = page => page.locator('#steps .step').evaluateAll(ns => ns.map(n =>
   ok(!(await todo.locator('#reload-notice').isVisible()), '데모1: 첫 방문에는 다시 읽기 안내 없음');
   ok(await steps(todo) === 'current,todo,todo', '데모1: 첫 방문 순서 표시(1번 강조)', await steps(todo));
   const navHrefs = await todo.locator('.topbar a').evaluateAll(ns => ns.map(n => new URL(n.href).searchParams.get('session')));
-  ok(navHrefs.length === 5 && navHrefs.every(s => s === SESSION), '데모1: 상단 링크가 session을 유지', navHrefs.join(','));
+  ok(navHrefs.length === 7 && navHrefs.every(s => s === SESSION), '데모1: 상단 링크(데모 4와 언어 링크 포함 7개)가 session을 유지', navHrefs.join(','));
   ok(await todo.locator('#reload-button').isDisabled(), '데모1: 테이블이 없으면 새로고침 버튼 비활성');
   await shot(todo, 'todo-0-empty.png');
   await todo.click('#seed-button');
