@@ -1,16 +1,18 @@
 # GlueSQL.js 데모 사이트
 
-작성일 2026-11-28 · 버전 1.4
+작성일 2026-12-02 · 버전 1.5
 
 FOSS for All 2026 발표 「프론트엔드 데이터를 SQL 한 줄로: OPFS 위에 만든 브라우저 데이터베이스」에서 소개하는 세 기능을 실제 [GlueSQL.js](https://github.com/gluesql/gluesql-js) 엔진으로 실행하는 정적 사이트입니다. 결과를 미리 만들어 두지 않으며, 화면의 모든 값은 `query()`가 돌려준 결과입니다.
 
 바로 열기: <https://juhee200.github.io/gluesql-js-demo/>
 
+데모 4(`team.html`)는 이 발표의 범위가 아닙니다. 2026-12-01에 GlueSQL.js `main`에 머지된 `gluesql/opfs/team`을 보여주는 페이지이며, 기본 화면은 영어이고 상단의 「한국어」로 바꿀 수 있습니다.
+
 서버는 HTML·JS·WASM 파일만 전달합니다. SQL 실행과 저장은 브라우저 안에서 하며, 페이지를 연 뒤 SQL을 실행하는 동안 서버 요청은 생기지 않습니다.
 
 ## 1. 구성
 
-네 페이지가 있으며, 페이지마다 발표에서 설명하는 import 경로 하나를 사용합니다.
+다섯 페이지가 있으며, 페이지마다 import 경로 하나를 사용합니다.
 
 | 페이지 | import 경로 | 보여주는 내용 | 발표 장표(74장 기준) |
 | --- | --- | --- | --- |
@@ -18,6 +20,7 @@ FOSS for All 2026 발표 「프론트엔드 데이터를 SQL 한 줄로: OPFS �
 | `todo.html` 데모 1 | `gluesql/opfs` | 할 일을 OPFS 파일에 저장, 새로고침·재시작 후 조회만으로 다시 읽기, 태그별 집계, 독점 접근, `dump()`·`restore()` | 8·9·10·18·35~39·55·71 |
 | `tabs.html` 데모 2 | `gluesql/opfs/shared` | 탭 A·B·C가 DB 하나 사용, 리더 탭 종료 후 역할 인계 | 29·56~61 |
 | `join.html` 데모 3 | `gluesql` | memory·localStorage·sessionStorage 테이블의 JOIN, 저장소별 남는 기간 | 28·62~67 |
+| `team.html` 데모 4 | `gluesql/opfs/team` | 기기마다 DB를 따로 두고 원격 파일 하나로 맞추기. 쓰기 = 조건부 업로드, 충돌, 오프라인 읽기 | 해당 없음 |
 
 모든 데모 페이지는 같은 구성을 씁니다.
 
@@ -67,6 +70,31 @@ python3 -m http.server 8766 --bind 127.0.0.1
 3. 선택: 3번 「새로고침」을 누르면 memory 테이블만 사라집니다. 이 상태에서 2번을 누르면 `TalkCache`가 없어 JOIN할 수 없다는 안내가 나옵니다. 1번을 누르면 없는 테이블만 다시 만듭니다.
 4. 선택: 4번 「새 탭에서 열기」로 연 탭에는 sessionStorage 테이블도 없습니다.
 
+### 3.4 데모 4 · 서버 없이 팀이 같이 쓰는 DB
+
+원격 파일을 둘 곳은 두 가지입니다. 처음 열면 고르는 화면이 나옵니다.
+
+| 모드 | 원격 파일 위치 | 쓰는 경우 |
+| --- | --- | --- |
+| 연습 | 이 브라우저의 localStorage | 버킷 없이 한 기기에서 확인. 탭 두 개가 두 사람 역할 |
+| S3 호환 버킷 | 입력한 객체 URL | 노트북·폰·태블릿이 같은 파일을 봄 |
+
+연습 모드의 순서입니다.
+
+1. `team.html`을 열고 「연습: 이 브라우저 안」을 고른 뒤 「저장하고 연결」을 누릅니다. 기록에 `CREATE TABLE`과 `PUT · If-None-Match: * → 받아들여짐`이 남습니다.
+2. 순서 바의 2번 「다른 사람으로 새 탭 열기」를 누릅니다. 새 탭은 다른 이름과 다른 OPFS 파일로 열리고, 연결하면서 원격 파일을 받습니다.
+3. 한 탭에서 할 일을 추가합니다. 기록에 `PUT · If-Match: <버전> → 받아들여짐`과 올린 크기가 남습니다. 다른 탭에는 4초 안에 나타납니다.
+4. 충돌: 양쪽 탭에서 「4초마다 자동으로 받아오기」를 끕니다. 한 탭에서 「이 기기의 업로드를 3초 늦추기」를 켜고 할 일을 추가한 뒤, 3초 안에 다른 탭에서 할 일을 추가합니다. 늦은 탭에 conflict 안내와 「같은 쓰기 다시 실행」 버튼이 나오고, 목록은 먼저 쓴 쪽의 내용으로 바뀝니다.
+5. 오프라인: DevTools의 Network에서 Offline을 켭니다. 목록과 콘솔의 `SELECT`는 그대로 되고, 추가는 「오프라인이라 쓰지 못했습니다」로 끝납니다.
+
+S3 호환 버킷 모드는 8.1절의 버킷 준비가 끝난 뒤에 씁니다.
+
+1. 첫 기기에서 「S3 호환 버킷」을 고르고 객체 URL, Region, Access key ID, Secret access key를 입력합니다.
+2. 순서 바의 2번 「다른 기기에서 열기 (링크 복사)」를 누르고, 복사한 링크를 다른 기기에서 엽니다. 링크의 연결 정보는 그 기기의 브라우저에 저장되고 주소에서는 지워집니다.
+3. 이후 순서는 연습 모드의 3~5번과 같습니다. 폰에서는 비행기 모드로 오프라인을 확인합니다.
+
+⚠️ 초대 링크에는 저장소 키가 들어 있습니다. 화면 공유나 녹화 중에 주소창과 「연결 정보와 초대 링크」 칸이 보이지 않게 합니다.
+
 ## 4. 리허설 데이터 초기화
 
 데이터는 접속한 Origin과 브라우저 프로필에 저장됩니다.
@@ -76,8 +104,11 @@ python3 -m http.server 8766 --bind 127.0.0.1
 | 데모 1 | OPFS 파일 `foss2026-todo.db` | 「테이블 지우기」 버튼 |
 | 데모 2 | OPFS 파일 `foss2026-tabs.db` | 「행 비우기」 버튼 |
 | 데모 3 | 이 탭의 메모리, localStorage, sessionStorage | 「세 테이블 지우기」 버튼 |
+| 데모 4 | OPFS 파일 `team-demo-<이름>.db`, localStorage의 연결 정보(`gluesql-team-demo:storage`)와 연습용 원격 파일(`gluesql-team-demo:remote-file`), S3 모드에서는 버킷의 객체 | 「할 일 모두 지우기」(모든 기기에 반영), 「연결 정보 지우기」(이 브라우저만) |
 
 - 주소에 `?session=이름`을 붙이면 데모 1·2가 다른 파일(`foss2026-todo-이름.db`, `foss2026-tabs-이름.db`)을 사용합니다. 리허설과 본 발표의 데이터를 나눌 때 씁니다. 이름은 영문·숫자·`_`·`-` 40자 이내입니다.
+- 데모 4도 `?session=이름`을 받습니다. 연결 정보, 연습용 원격 파일, OPFS 파일(`team-demo-이름-<사람>.db`)이 따로 생깁니다. `?as=사람`은 이 탭에서 쓸 이름을 정합니다.
+- 데모 4의 기본 화면은 영어입니다. 상단의 「한국어」 링크나 주소의 `?lang=ko`로 바꾸면 그 브라우저가 선택을 기억합니다(localStorage의 `gluesql-team-demo:lang`). `?lang=en`으로 되돌립니다. 초대 링크는 보낸 사람의 화면 언어를 함께 전달합니다.
 - 데모 3의 테이블 이름 `TalkCache`·`TalkPref`·`TalkDraft`는 고정입니다. 같은 Origin의 다른 페이지가 기본 `gluesql`로 같은 이름의 테이블을 만들면 서로 영향을 줍니다.
 
 ## 5. 확인한 범위
@@ -86,6 +117,11 @@ python3 -m http.server 8766 --bind 127.0.0.1
 
 - 확인한 항목: 홈의 SQL 실행과 예제 칩, 페이지별 순서 바의 상태 변화, 기록의 종류 배지, 데모 1의 저장·추가·완료·삭제·새로고침·브라우저 재시작·두 번째 탭 차단·`dump()`·`restore()`, 데모 2의 세 탭 쓰기·조회·리더 탭 종료 후 인계·인계 후 쓰기, 데모 3의 준비·JOIN·새로고침·새 탭·삭제. 서버 루트(`/`)와 하위 경로(`/demo/`) 양쪽에서 실행했습니다.
 - 확인하지 않은 항목: 실제 발표에 쓸 브라우저(일반 Chrome 창)와 프로젝터 해상도, Safari, Firefox, 탭 닫기가 아닌 브라우저 프로세스 강제 종료, `leader lost`가 실제로 발생하는 경우의 화면.
+
+데모 4는 2026-12-02에 Playwright 1.62.0의 헤드리스 Chromium과 WebKit 26.5로 52개 항목을 확인했고 두 엔진에서 모두 통과했습니다(`tests/team.e2e.cjs`, `BROWSER=webkit`으로 엔진 선택).
+
+- 확인한 항목: 첫 연결과 테이블 생성, 쓰기와 조건부 업로드 기록, 두 번째 사람의 연결과 자동 받아오기, 따옴표·역슬래시·한글이 든 할 일, 충돌과 다시 실행, 오프라인 읽기와 쓰기 거부, 콘솔, 새로고침 뒤 유지, 기본 언어(영어)와 한국어 전환, 폭 390px 화면, 초대 링크. S3 모드는 브라우저의 요청을 가로채는 가짜 버킷으로 설정 입력, 서명 헤더, 초대 링크, 두 브라우저 프로필 간 전달을 확인했습니다.
+- 확인하지 않은 항목: 실제 S3 호환 버킷(서명 수락, CORS, 조건부 쓰기의 동시 요청 처리), 실제 iPhone·iPad·Android 기기, Firefox.
 
 다시 확인하려면 서버를 실행한 상태에서 아래 명령을 사용합니다. `PLAYWRIGHT_PATH`에는 Playwright가 설치된 경로(예: GlueSQL.js 체크아웃의 `node_modules/playwright`)를 넣고, `BASE`에는 확인할 주소를 넣습니다. 임시 브라우저 프로필을 쓰므로 평소 쓰는 브라우저의 데이터는 바뀌지 않습니다.
 
@@ -100,6 +136,10 @@ PLAYWRIGHT_PATH=<경로>/node_modules/playwright BASE=http://127.0.0.1:8766 node
 - GlueSQL.js는 행을 객체로 돌려주며 키 순서는 이름순입니다. 콘솔 결과 표의 열 순서는 `SELECT`에 쓴 순서와 다를 수 있습니다.
 - `query()`에는 값 바인딩이 없습니다. 사용자가 입력한 할 일과 태그는 작은따옴표를 두 번 써서 문자열 리터럴로 만듭니다(`assets/common.js`의 `sqlText`).
 
+- 데모 4의 자동 받아오기는 페이지가 4초마다 `refresh()`를 부르는 것입니다. 부를 때마다 원격 파일 전체를 내려받습니다.
+- 데모 4의 S3 연결 정보는 그 브라우저의 localStorage에 평문으로 저장됩니다. 그 객체 하나만 읽고 쓸 수 있는 키를 씁니다.
+- 데모 4를 같은 이름으로 여러 탭에서 열면 리더 탭 하나가 업로드합니다. 원격 요청 기록은 리더 탭에만 남습니다.
+
 ## 7. 파일 구성과 출처
 
 | 경로 | 내용 |
@@ -110,14 +150,23 @@ PLAYWRIGHT_PATH=<경로>/node_modules/playwright BASE=http://127.0.0.1:8766 node
 | `assets/file-guard.js` | `file://`로 열었을 때의 안내 |
 | `assets/site.css` | 스타일. 색·모서리·그림자는 발표자료의 디자인 기준을 따릅니다. |
 | `assets/fonts/` | Ubuntu, 나눔스퀘어. 발표자료와 같은 폰트이며 라이선스 파일을 포함합니다. |
-| `vendor/gluesql/` | GlueSQL.js 런타임 |
-| `tests/e2e.cjs` | 5절의 확인 스크립트. 사이트 동작에는 필요하지 않습니다. |
+| `team.html`, `assets/team.js` | 데모 4. 화면 문구(한국어·영어)와 동작이 `team.js` 한 파일에 있습니다. |
+| `vendor/gluesql/` | GlueSQL.js 런타임 (데모 1~3, 홈) |
+| `vendor/gluesql-main/` | GlueSQL.js 런타임 (데모 4 전용) |
+| `tests/e2e.cjs`, `tests/team.e2e.cjs` | 5절의 확인 스크립트. 사이트 동작에는 필요하지 않습니다. |
 
 `vendor/gluesql/`은 npm 패키지 `gluesql@0.21.0`에서 브라우저용 파일 8개와 `LICENSE`(Apache-2.0)만 복사한 것입니다. 2026-11-27에 npm 레지스트리에서 받았고 내용을 수정하지 않았습니다.
 
 - 패키지 integrity: `sha512-S5wdwMVdwIuJPxmWRFqxpwgb6nnsH36PcMjgKK6IjtknLerd/0u4u3N2Wa0JoiSIYPk+Exmws3K6m0JGvgssmw==`
 - 복사한 파일: `gluesql.js`, `gluesql.opfs.js`, `gluesql.opfs.worker.js`, `gluesql.opfs.shared.js`, `dist_web/gluesql_js.js`, `dist_web/gluesql_js_bg.wasm`, `dist_opfs/gluesql_js.js`, `dist_opfs/gluesql_js_bg.wasm`
 - 0.21.0에는 `dump()`·`restore()`가 포함되어 있습니다.
+
+`vendor/gluesql-main/`은 npm에 아직 배포되지 않은 `gluesql/opfs/team`을 쓰기 위해 따로 둔 런타임입니다. `vendor/gluesql/`은 바꾸지 않았으므로 데모 1~3은 이전과 같은 파일로 동작합니다.
+
+- 출처: [gluesql/gluesql-js](https://github.com/gluesql/gluesql-js) `main`의 커밋 `e61dbee`(2026-12-01)
+- 만든 방법: 2026-12-02에 그 커밋에서 `npm run build:opfs`(wasm-pack 0.13.1)를 실행하고 내용을 수정하지 않고 복사했습니다.
+- 복사한 파일: `gluesql.opfs.js`, `gluesql.opfs.worker.js`, `gluesql.opfs.shared.js`, `gluesql.opfs.team.js`, `gluesql.opfs.team.s3.js`, `dist_opfs/gluesql_js.js`, `dist_opfs/gluesql_js_bg.wasm`(7,360,253 B), `LICENSE`
+- npm에 team이 포함된 버전이 나오면 `vendor/gluesql/`을 그 버전으로 바꾸고 이 폴더를 지울 수 있습니다.
 
 ## 8. 다른 곳에 올릴 때
 
@@ -126,6 +175,30 @@ PLAYWRIGHT_PATH=<경로>/node_modules/playwright BASE=http://127.0.0.1:8766 node
 현재 GitHub Pages에 올려 두었습니다. GitHub Pages는 응답 헤더를 설정할 수 없는 정적 호스팅입니다. 루트의 `.nojekyll`은 Pages가 파일을 가공하지 않고 그대로 제공하게 합니다.
 
 ⚠️ `https://juhee200.github.io` 아래의 모든 페이지는 같은 Origin입니다. 데모 3의 localStorage 테이블과 데모 1·2의 OPFS 파일은 이 Origin의 다른 페이지와 저장 공간을 함께 씁니다.
+
+### 8.1 데모 4의 버킷 준비
+
+여러 기기에서 쓰려면 HTTPS로 접근하는 S3 호환 버킷이 필요합니다. 페이지가 HTTPS이면 브라우저가 `http://` 저장소로의 요청을 막기 때문입니다.
+
+1. 조건부 쓰기(`PUT`의 `If-Match`, `If-None-Match`)를 지키는 저장소를 고릅니다. [Amazon S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html)와 [Cloudflare R2](https://developers.cloudflare.com/r2/api/s3/conditional-operations/)가 문서에서 지원한다고 밝히고 있습니다.
+2. 버킷에 CORS 규칙을 넣습니다. `ExposeHeaders`에 `ETag`가 없으면 브라우저가 버전을 읽지 못합니다.
+
+```json
+[
+  {
+    "AllowedOrigins": ["https://juhee200.github.io"],
+    "AllowedMethods": ["GET", "PUT"],
+    "AllowedHeaders": ["*"],
+    "ExposeHeaders": ["ETag"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+3. 그 버킷(가능하면 그 객체 하나)의 읽기·쓰기만 되는 키를 만듭니다. 계정 전체 권한의 키는 쓰지 않습니다.
+4. 객체 URL은 버킷과 파일 이름까지 적습니다. 예: `https://<계정>.r2.cloudflarestorage.com/<버킷>/team.sql.gz`, Region은 R2에서 `auto`입니다.
+
+⚠️ 위 CORS 규칙과 URL 형식은 각 저장소의 문서를 따른 것이며, 실제 버킷에서 이 페이지로 확인하지는 않았습니다(5절).
 
 ## 9. 변경 이력
 
@@ -136,6 +209,7 @@ PLAYWRIGHT_PATH=<경로>/node_modules/playwright BASE=http://127.0.0.1:8766 node
 | 1.2 | 2026-11-28 | 데모 1의 예제 할 일 3건 교체 |
 | 1.3 | 2026-11-28 | 공개 저장소와 GitHub Pages 배포에 맞춰 실행 안내 수정 |
 | 1.4 | 2026-11-28 | 데모 3이 다른 탭의 테이블 삭제 뒤 복구되지 않던 문제, 데모 1의 남은 안내 문구와 입력 유실, 콘솔의 `SHOW COLUMNS` 표시 수정. 페이지 이동 시 `?session=` 유지 |
+| 1.5 | 2026-12-02 | 데모 4(`team.html`) 추가. 기존 페이지와 `vendor/gluesql/`은 바꾸지 않음 |
 
 색은 발표자료의 팔레트 안에서만 골랐습니다. 팔레트에 초록과 빨강이 없어서 쓰기는 연두색(Volt), 새로고침 안내는 검은색 면에 연두색 점으로 표시합니다.
 

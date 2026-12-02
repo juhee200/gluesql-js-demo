@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Demo 4 · One database for a small team, no sync server · GlueSQL.js</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/fonts/fonts.css">
+  <link rel="stylesheet" href="assets/site.css">
+  <style>
+    /* 화면 문구의 기본은 영어이고, assets/team.js가 고른 언어로 바꾼다. 아래는 데모 4에서만 쓰는 배치. 색과 모서리는 site.css의 값을 그대로 쓴다. */
+    .task-form { grid-template-columns: minmax(0, 1fr) auto; }
+    .sync-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 14px; }
+    .sync-row label { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; color: var(--slate); cursor: pointer; }
+    .sync-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--violet); }
+    .who { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; color: var(--slate); }
+    .who b { color: var(--ink); font-family: var(--font-code); }
+    .setup-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; margin-top: 14px; }
+    .setup-form label { display: grid; gap: 6px; font-size: 14px; color: var(--slate); }
+    .setup-form label.wide { grid-column: 1 / -1; }
+    .setup-form input { border: 0; border-radius: 16px; background: var(--canvas); padding: 12px 16px; font: 15px var(--font-code); min-width: 0; }
+    .modes { display: grid; gap: 10px; margin-top: 6px; }
+    .modes label { display: flex; gap: 12px; align-items: flex-start; background: var(--canvas); border-radius: 20px; padding: 14px 18px; cursor: pointer; }
+    .modes input { margin-top: 4px; accent-color: var(--violet); width: 18px; height: 18px; flex-shrink: 0; }
+    .modes b { display: block; }
+    .modes small { color: var(--slate); }
+    .invite { margin-top: 14px; display: grid; gap: 8px; }
+    .invite input { border: 0; border-radius: 16px; background: var(--canvas); padding: 12px 16px; font: 13px var(--font-code); width: 100%; }
+    .warn { font-size: 14px; color: var(--ink); background: var(--paper); border-radius: 16px; padding: 10px 16px; box-shadow: inset 0 0 0 2px var(--volt); }
+    .lang { margin-left: 8px; font-size: 13.5px; }
+    #log-card .card-title { flex-wrap: wrap; }
+    #log-card .log-legend { flex-wrap: wrap; white-space: normal; gap: 6px 14px; }
+    @media (max-width: 640px) {
+      .setup-form { grid-template-columns: minmax(0, 1fr); }
+      .task-form .btn { grid-column: auto; }
+      /* 문장이 긴 순서 표시는 화면 폭 안에서 줄을 바꾼다. */
+      .steps .step { max-width: 100%; }
+      .steps .step-pill { white-space: normal; text-align: left; min-width: 0; }
+    }
+  </style>
+  <script src="assets/file-guard.js"></script>
+  <script type="module" src="assets/team.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="wordmark" href="./">GlueSQL<span>.js</span></a>
+    <span class="event" data-t="event">GlueSQL.js demos</span>
+    <nav class="nav" aria-label="Demos" data-t-aria="ariaNav">
+      <a href="./" data-t="navHome">Home</a>
+      <a href="todo.html" data-t="navTodo">1 Persistence</a>
+      <a href="tabs.html" data-t="navTabs">2 Tabs</a>
+      <a href="join.html" data-t="navJoin">3 Mixed JOIN</a>
+      <a href="team.html" aria-current="page" data-t="navTeam">4 Team</a>
+      <a id="lang-link" class="lang" href="#"></a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <div class="page-head">
+      <div>
+        <p class="eyebrow" data-t="eyebrow">Demo 4 · Team sharing without a server</p>
+        <h1 data-t="title">One database for a small team, no sync server</h1>
+        <p class="lead" data-t="lead">Every device keeps its own database, and one file in a bucket keeps them in step. Reads are local. A write is done when the bucket has accepted it.</p>
+      </div>
+      <div class="head-side">
+        <code class="import-chip"><b>import</b> { gluesql } <b>from</b> '<mark>gluesql/opfs/team</mark>'</code>
+        <div class="status-row"><code id="file-label"></code><span id="status" class="status" role="status" data-t="connecting">Connecting</span></div>
+      </div>
+    </div>
+
+    <div id="blocker" class="blocker" hidden></div>
+
+    <div id="app" class="stack">
+      <ol id="steps" class="steps" aria-label="Steps" data-t-aria="ariaSteps">
+        <li class="step"><button id="connect-step" class="step-pill"><i class="step-num">1</i><span data-t="stepConnect">Choose where the remote file lives</span></button></li>
+        <li class="step"><button id="invite-step" class="step-pill" disabled><i class="step-num">2</i><span id="invite-label" data-t="stepInvite">Open on another device (copy link)</span></button></li>
+        <li class="step"><div class="step-pill passive"><i class="step-num">3</i><span data-t="stepWrite">Write here → upload</span></div></li>
+        <li class="step"><div class="step-pill passive"><i class="step-num">4</i><span data-t="stepReceive">Receive a change from the other device</span></div></li>
+      </ol>
+
+      <p id="message" class="message" role="status" aria-live="polite"></p>
+      <div id="retry-row" class="actions" hidden><button id="retry-button" class="btn violet small" data-t="retry">Run the same write again</button><span class="small muted" id="retry-sql"></span></div>
+
+      <section id="setup" class="card float" aria-labelledby="setup-heading" hidden>
+        <div class="card-title"><h2 id="setup-heading" data-t="setupTitle">Where should the remote file live?</h2><span class="hint" data-t="setupHint">Saved in this browser only</span></div>
+        <form id="setup-form" autocomplete="off">
+          <div class="modes">
+            <label><input type="radio" name="mode" value="local" checked><span><b data-t="modeLocal">Practice: inside this browser</b><small data-t="modeLocalHint">Try it without a bucket. The remote file lives in this browser’s localStorage, and two tabs play two people.</small></span></label>
+            <label><input type="radio" name="mode" value="s3"><span><b data-t="modeS3">S3-compatible bucket</b><small data-t="modeS3Hint">A laptop, a phone and a tablet see the same file. The store has to enforce conditional writes (If-Match).</small></span></label>
+          </div>
+          <div id="s3-fields" class="setup-form" hidden>
+            <label class="wide"><span data-t="fieldUrl">Object URL (bucket and file name included)</span><input name="url" placeholder="https://<account>.r2.cloudflarestorage.com/my-bucket/team.sql.gz" spellcheck="false"></label>
+            <label><span data-t="fieldRegion">Region</span><input name="region" placeholder="auto" spellcheck="false"></label>
+            <label><span data-t="fieldAccessKey">Access key ID</span><input name="accessKeyId" spellcheck="false"></label>
+            <label class="wide"><span data-t="fieldSecret">Secret access key</span><input name="secretAccessKey" type="password" spellcheck="false"></label>
+            <label class="wide"><span data-t="fieldToken">Session token (temporary keys only)</span><input name="sessionToken" type="password" spellcheck="false"></label>
+            <p class="warn wide" data-t="keyWarning">The key is saved in this browser’s localStorage only. Use a key that can read and write this one file and nothing else.</p>
+          </div>
+          <div class="actions" style="margin-top:16px"><button class="btn filled" type="submit" data-t="setupSave">Save and connect</button></div>
+        </form>
+      </section>
+
+      <div id="workspace" class="grid-2" hidden>
+        <div class="stack">
+          <section class="card float" aria-labelledby="task-heading">
+            <div class="card-title"><h2 id="task-heading" data-t="tasks">Tasks</h2><span class="who"><span data-t="you">You are</span> <b id="who"></b></span></div>
+            <form id="task-form" class="todo-form task-form" autocomplete="off">
+              <input id="task-input" aria-label="What needs doing?" data-t-placeholder="taskPlaceholder" placeholder="What needs doing?" maxlength="80" required>
+              <button class="btn filled" type="submit" data-t="add">Add</button>
+            </form>
+            <ul id="task-list" class="todo-list"></ul>
+            <div class="sync-row">
+              <button id="refresh-button" class="btn small" data-t="refresh">Check for changes · refresh()</button>
+              <label><input id="auto-toggle" type="checkbox" checked><span data-t="auto">Check every 4 seconds</span></label>
+              <span id="checked-at" class="small muted"></span>
+            </div>
+          </section>
+
+          <section class="card float" aria-labelledby="remote-heading">
+            <div class="card-title"><h2 id="remote-heading" data-t="remoteTitle">Remote file</h2><span class="hint" id="remote-where"></span></div>
+            <dl class="facts">
+              <div class="fact"><dt data-t="factVersion">Version (ETag)</dt><dd><code id="fact-version">-</code><small id="fact-version-detail"></small></dd></div>
+              <div class="fact"><dt data-t="factSize">Size (gzip)</dt><dd id="fact-size">-</dd></div>
+              <div class="fact"><dt data-t="factUpload">Last upload</dt><dd id="fact-upload">-</dd></div>
+              <div class="fact"><dt data-t="factNetwork">Network</dt><dd id="fact-network">-</dd></div>
+            </dl>
+            <div class="sync-row">
+              <label><input id="slow-toggle" type="checkbox"><span data-t="slow">Hold this device’s uploads for 3 seconds (to make a conflict)</span></label>
+            </div>
+          </section>
+        </div>
+
+        <div class="stack">
+          <section id="log-card" class="card dark float" aria-labelledby="log-heading">
+            <div class="card-title"><h2 id="log-heading" data-t="logTitle">SQL and remote requests</h2><span class="log-legend" aria-label="Badge colours" data-t-aria="ariaLegend"><span data-kind="read" data-t="legendRead">read · download</span><span data-kind="write" data-t="legendWrite">write · upload</span><span data-kind="schema" data-t="legendSchema">create table</span></span></div>
+            <ul id="log" class="log"></ul>
+          </section>
+
+          <section class="card float" aria-labelledby="console-heading">
+            <div class="card-title"><h2 id="console-heading" data-t="consoleTitle">Run SQL</h2><span class="hint">⌘ / Ctrl + Enter</span></div>
+            <textarea id="console-input" class="sql" spellcheck="false" aria-label="SQL to run" data-t-aria="ariaSql">SELECT author, COUNT(*) AS tasks FROM TeamTask GROUP BY author;</textarea>
+            <div class="console-foot"><span data-t="consoleFoot">A write returns once its upload is done.</span><button id="console-run" class="btn filled small" data-t="run">Run</button></div>
+            <div id="console-output" class="result"></div>
+          </section>
+        </div>
+      </div>
+
+      <div id="more" class="more-list" hidden>
+        <details class="more" id="connection">
+          <summary><span data-t="connectionTitle">Connection and invite link</span><span class="hint" id="connection-summary"></span></summary>
+          <div class="more-body">
+            <dl class="facts">
+              <div class="fact"><dt data-t="factLocalFile">This device’s database file (OPFS)</dt><dd><code id="fact-file">-</code><small id="fact-file-detail"></small></dd></div>
+              <div class="fact"><dt data-t="factRemote">Remote file</dt><dd><code id="fact-remote">-</code></dd></div>
+            </dl>
+            <div id="invite-box" class="invite" hidden>
+              <span class="small" data-t="inviteHelp">Open this link on another device to connect it to the same remote file.</span>
+              <input id="invite-link" readonly aria-label="Invite link" data-t-aria="ariaInvite">
+              <p class="warn" data-t="inviteWarning">This link contains the storage key. Send it only to the people you share the database with.</p>
+            </div>
+            <div class="actions" style="margin-top:14px">
+              <button id="copy-button" class="btn small" data-t="copy">Copy invite link</button>
+              <button id="forget-button" class="btn small" data-t="forget">Forget this connection</button>
+              <button id="clear-button" class="btn small spacer" data-t="clear">Delete all tasks</button>
+            </div>
+          </div>
+        </details>
+        <details class="more">
+          <summary><span data-t="notesTitle">Good to know</span><span class="hint" data-t="notesHint">Where this fits and where it does not</span></summary>
+          <ul class="more-body notes" id="notes"></ul>
+        </details>
+      </div>
+    </div>
+  </main>
+  <noscript><div class="page"><div class="blocker"><h2>Please turn on JavaScript</h2></div></div></noscript>
+</body>
+</html>
