@@ -25,6 +25,7 @@
     .modes input { margin-top: 4px; accent-color: var(--violet); width: 18px; height: 18px; flex-shrink: 0; }
     .modes b { display: block; }
     .modes small { color: var(--slate); }
+    .modes label[hidden] { display: none; }
     .invite { margin-top: 14px; display: grid; gap: 8px; }
     .invite input { border: 0; border-radius: 16px; background: var(--canvas); padding: 12px 16px; font: 13px var(--font-code); width: 100%; }
     .warn { font-size: 14px; color: var(--ink); background: var(--paper); border-radius: 16px; padding: 10px 16px; box-shadow: inset 0 0 0 2px var(--volt); }
@@ -80,11 +81,14 @@
       <p id="message" class="message" role="status" aria-live="polite"></p>
       <div id="retry-row" class="actions" hidden><button id="retry-button" class="btn violet small" data-t="retry">Run the same write again</button><span class="small muted" id="retry-sql"></span></div>
 
+      <p id="shared-note" class="warn" data-t="sharedNote" hidden>This is the shared test bucket. Anyone who opens this page can read, change and delete this list. Do not enter anything private.</p>
+
       <section id="setup" class="card float" aria-labelledby="setup-heading" hidden>
         <div class="card-title"><h2 id="setup-heading" data-t="setupTitle">Where should the remote file live?</h2><span class="hint" data-t="setupHint">Saved in this browser only</span></div>
         <form id="setup-form" autocomplete="off">
           <div class="modes">
             <label><input type="radio" name="mode" value="local" checked><span><b data-t="modeLocal">Practice: inside this browser</b><small data-t="modeLocalHint">Try it without a bucket. The remote file lives in this browser’s localStorage, and two tabs play two people.</small></span></label>
+            <label id="mode-shared" hidden><input type="radio" name="mode" value="shared"><span><b data-t="modeShared">Shared test bucket</b><small data-t="modeSharedHint">Connect to a real bucket without entering a key. Everyone who opens this page sees and edits the same list.</small></span></label>
             <label><input type="radio" name="mode" value="s3"><span><b data-t="modeS3">S3-compatible bucket</b><small data-t="modeS3Hint">A laptop, a phone and a tablet see the same file. The store has to enforce conditional writes (If-Match).</small></span></label>
           </div>
           <div id="s3-fields" class="setup-form" hidden>
@@ -155,7 +159,7 @@
             <div id="invite-box" class="invite" hidden>
               <span class="small" data-t="inviteHelp">Open this link on another device to connect it to the same remote file.</span>
               <input id="invite-link" readonly aria-label="Invite link" data-t-aria="ariaInvite">
-              <p class="warn" data-t="inviteWarning">This link contains the storage key. Send it only to the people you share the database with.</p>
+              <p id="invite-warning" class="warn" data-t="inviteWarning">This link contains the storage key. Send it only to the people you share the database with.</p>
             </div>
             <div class="actions" style="margin-top:14px">
               <button id="copy-button" class="btn small" data-t="copy">Copy invite link</button>

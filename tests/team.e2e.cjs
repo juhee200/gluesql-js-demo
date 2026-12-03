@@ -40,6 +40,7 @@ const add = async (page, title) => { await page.fill('#task-input', title); awai
   await A.waitForSelector('#setup:not([hidden])');
   ok(await steps(A) === 'current,todo,todo,todo', '첫 방문: 1번 단계 강조', await steps(A));
   ok(!(await A.locator('#workspace').isVisible()), '첫 방문: 연결 전에는 작업 영역 숨김');
+  ok(!(await A.locator('#mode-shared').isVisible()), '첫 방문: 공용 테스트 버킷의 키가 없으면 그 선택지를 보이지 않음');
   await shot(A, 'team-0-setup.png');
   await A.click('#setup-form button[type=submit]');
   await idle(A);
@@ -269,8 +270,52 @@ const add = async (page, title) => { await page.fill('#task-input', title); awai
   ok(await text(laptop.page, '#fact-version') === '"etag-3"' , 'S3: 노트북이 본 원격 버전', await text(laptop.page, '#fact-version'));
   await shot(phone.page, 'team-4-s3-phone.png');
 
+  // ---------- 공용 테스트 버킷 ----------
+  // 배포할 때 만들어지는 shared-bucket.json을 가로채 임시 키가 있는 상태와 기한이 지난 상태를 만든다.
+  const SHARED = 'https://bucket.example/shared/team.sql.gz';
+  const TOKEN = 'not-a-real-session-token';
+  let sharedExpires = new Date(Date.now() + 3600e3).toISOString();
+  const sharedDevice = async (label) => {
+    const made = await device(label);
+    await made.context.route('**/shared-bucket.json', route => route.fulfill({ json: { url: SHARED, region: 'auto', accessKeyId: 'TEMPKEY', secretAccessKey: SECRET, sessionToken: TOKEN, expires: sharedExpires } }));
+    return made;
+  };
+  object = null; etags = 0; puts.length = 0;
+  const guest = await sharedDevice('guest');
+  await guest.page.goto(url('gina', 'en'));
+  await guest.page.waitForSelector('#setup:not([hidden])');
+  ok(await guest.page.locator('#mode-shared').isVisible(), '공용: 임시 키가 있으면 선택지를 보임');
+  await guest.page.check('#setup-form input[value="shared"]');
+  ok(!(await guest.page.locator('#s3-fields').isVisible()), '공용: 키 입력 칸을 보이지 않음');
+  await guest.page.click('#setup-form button[type=submit]');
+  await idle(guest.page);
+  await guest.page.waitForSelector('#workspace:not([hidden])');
+  await add(guest.page, 'from a guest');
+  await waitTitles(guest.page, ['from a guest']);
+  await idle(guest.page);
+  ok(puts.length === 2 && puts.every(h => h['x-amz-security-token'] === TOKEN) && /Credential=TEMPKEY\//.test(puts[1].authorization), '공용: 임시 키와 session token으로 서명', `PUT ${puts.length}건`);
+  ok(await guest.page.locator('#shared-note').isVisible(), '공용: 누구나 고칠 수 있다는 안내를 보임');
+  ok((await text(guest.page, '#remote-where')) === 'bucket.example', '공용: 원격 위치 표시', await text(guest.page, '#remote-where'));
+  await guest.page.locator('#connection > summary').click();
+  const sharedLink = await guest.page.inputValue('#invite-link');
+  const joined = Buffer.from(new URL(sharedLink).hash.slice('#join='.length), 'base64url').toString();
+  ok(joined === '{"mode":"shared"}' && !(await guest.page.locator('#invite-warning').isVisible()), '공용: 초대 링크에 키가 없고 키 경고도 보이지 않음', joined);
+  ok(await guest.page.evaluate(key => !JSON.stringify(localStorage).includes(key), SECRET), '공용: 임시 키를 localStorage에 저장하지 않음');
+  await shot(guest.page, 'team-5-shared.png');
+
+  const other = await sharedDevice('other');
+  await other.page.goto(sharedLink.replace('team.html?', 'team.html?as=hugo&'));
+  await idle(other.page);
+  await waitTitles(other.page, ['from a guest']);
+  ok(true, '공용: 다른 기기가 초대 링크로 같은 목록에 연결');
+
+  sharedExpires = new Date(Date.now() - 1000).toISOString();
+  await other.page.reload();
+  await other.page.waitForSelector('#setup:not([hidden])');
+  ok((await text(other.page, '#message')).includes('not available') && !(await other.page.locator('#mode-shared').isVisible()), '공용: 임시 키의 기한이 지나면 안내하고 선택지를 숨김', await text(other.page, '#message'));
+
   closing = true;
-  for (const { context, dir } of [laptop, phone]) { await context.close(); fs.rmSync(dir, { recursive: true, force: true }); }
+  for (const { context, dir } of [laptop, phone, guest, other]) { await context.close(); fs.rmSync(dir, { recursive: true, force: true }); }
   console.log('\n스크린샷:', shots);
   console.log('콘솔·네트워크 문제:', problems.length ? '\n  ' + problems.join('\n  ') : '없음');
   console.log(failed ? `\n실패 ${failed}건` : '\n모든 확인 통과');

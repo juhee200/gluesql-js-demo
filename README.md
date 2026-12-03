@@ -1,6 +1,6 @@
 # GlueSQL.js 데모 사이트
 
-작성일 2026-12-03 · 버전 1.9
+작성일 2026-12-03 · 버전 1.10
 
 FOSS for All 2026 발표 「프론트엔드 데이터를 SQL 한 줄로: OPFS 위에 만든 브라우저 데이터베이스」에서 소개하는 세 기능을 실제 [GlueSQL.js](https://github.com/gluesql/gluesql-js) 엔진으로 실행하는 정적 사이트입니다. 결과를 미리 만들어 두지 않으며, 화면의 모든 값은 `query()`가 돌려준 결과입니다.
 
@@ -83,11 +83,12 @@ python3 -m http.server 8766 --bind 127.0.0.1
 
 ### 3.4 데모 4 · 서버 없이 팀이 같이 쓰는 DB
 
-원격 파일을 둘 곳은 두 가지입니다. 처음 열면 고르는 화면이 나옵니다.
+원격 파일을 둘 곳은 세 가지입니다. 처음 열면 고르는 화면이 나옵니다.
 
 | 모드 | 원격 파일 위치 | 쓰는 경우 |
 | --- | --- | --- |
 | 연습 | 이 브라우저의 localStorage | 버킷 없이 한 기기에서 확인. 탭 두 개가 두 사람 역할 |
+| 공용 테스트 버킷 | 이 사이트 운영자의 버킷에 있는 파일 하나 | 키를 입력하지 않고 실제 버킷으로 확인. 임시 키가 배포돼 있을 때만 선택지가 보임(8.2절) |
 | S3 호환 버킷 | 입력한 객체 URL | 노트북·폰·태블릿이 같은 파일을 봄 |
 
 연습 모드의 순서입니다.
@@ -105,6 +106,10 @@ S3 호환 버킷 모드는 8.1절의 버킷 준비가 끝난 뒤에 씁니다.
 3. 이후 순서는 연습 모드의 3~5번과 같습니다. 폰에서는 비행기 모드로 오프라인을 확인합니다.
 
 ⚠️ 초대 링크에는 저장소 키가 들어 있습니다. 화면 공유나 녹화 중에 주소창과 「연결 정보와 초대 링크」 칸이 보이지 않게 합니다.
+
+공용 테스트 버킷은 「공용 테스트 버킷」을 고르고 「저장하고 연결」을 누르면 연결됩니다. 이후 순서는 연습 모드의 3~5번과 같고, 이 모드의 초대 링크에는 키가 없습니다.
+
+⚠️ 공용 테스트 버킷의 목록은 이 사이트를 연 모든 사람이 읽고, 고치고, 지울 수 있습니다. 개인정보를 적지 않습니다.
 
 ## 4. 리허설 데이터 초기화
 
@@ -137,7 +142,9 @@ S3 호환 버킷 모드는 8.1절의 버킷 준비가 끝난 뒤에 씁니다.
 
 - 확인한 항목: 첫 연결과 테이블 생성, 쓰기와 조건부 업로드 기록, 두 번째 사람의 연결과 자동 받아오기, 따옴표·역슬래시·한글이 든 할 일, 충돌과 다시 실행, 오프라인 읽기와 쓰기 거부, 콘솔, 새로고침 뒤 유지, 기본 언어(영어)와 한국어 전환, 폭 390px 화면, 초대 링크. S3 모드는 브라우저의 요청을 가로채는 가짜 버킷으로 설정 입력, 서명 헤더, 초대 링크, 두 브라우저 프로필 간 전달을 확인했습니다.
 - 실제 버킷: 2026-12-03에 Cloudflare R2 버킷 1개로 11개 항목을 확인했고 Chromium과 WebKit에서 모두 통과했습니다. 페이지는 `http://127.0.0.1:8765`에서 열었고 브라우저 프로필 두 개가 두 기기 역할을 했습니다. 확인한 항목은 S3 설정 입력과 첫 업로드(`If-None-Match`), ETag를 버전으로 표시, 쓰기(`If-Match`), 초대 링크로 연결, 자동 받아오기, 늦은 쓰기의 412와 conflict 안내, 같은 쓰기 다시 실행, 새로고침 뒤 유지입니다. 이 확인에 쓴 스크립트는 저장소에 없습니다.
-- 확인하지 않은 항목: 배포 주소(`https://juhee200.github.io`)에서의 실제 버킷 연결, Amazon S3, 브라우저 여러 개가 같은 순간에 쓰는 경우, 임시 키(Session token), 실제 iPhone·iPad·Android 기기, Firefox.
+- 배포 주소: 2026-12-03에 `https://juhee200.github.io/gluesql-js-demo/team.html`에서 같은 11개 항목을 확인했고 두 엔진에서 모두 통과했습니다.
+- 공용 테스트 버킷: 2026-12-03에 `tests/team.e2e.cjs`에 10개 항목을 더해 62개 항목을 확인했고 두 엔진에서 모두 통과했습니다. 추가한 항목은 임시 키가 없을 때와 기한이 지났을 때 선택지 숨김, 임시 키와 Session token으로 서명, 안내 문구, 키가 없는 초대 링크, 임시 키를 localStorage에 저장하지 않음입니다. 실제 R2 버킷으로는 `.github/scripts/shared-bucket.mjs`가 만든 임시 키로 14개 항목을 확인했고 두 엔진에서 모두 통과했습니다. 임시 키로 다른 파일 읽기·쓰기, 그 파일 삭제, 목록 조회를 시도하면 403으로 거부되는 것도 확인했습니다.
+- 확인하지 않은 항목: Amazon S3, 브라우저 여러 개가 같은 순간에 쓰는 경우, 실제 iPhone·iPad·Android 기기, Firefox.
 
 다시 확인하려면 서버를 실행한 상태에서 아래 명령을 사용합니다. `PLAYWRIGHT_PATH`에는 Playwright가 설치된 경로(예: GlueSQL.js 체크아웃의 `node_modules/playwright`)를 넣고, `BASE`에는 확인할 주소를 넣습니다. 임시 브라우저 프로필을 쓰므로 평소 쓰는 브라우저의 데이터는 바뀌지 않습니다.
 
@@ -155,6 +162,8 @@ PLAYWRIGHT_PATH=<경로>/node_modules/playwright BASE=http://127.0.0.1:8766 node
 - 데모 4의 자동 받아오기는 페이지가 4초마다 `refresh()`를 부르는 것입니다. 부를 때마다 원격 파일 전체를 내려받습니다.
 - 데모 4의 S3 연결 정보는 그 브라우저의 localStorage에 평문으로 저장됩니다. 그 객체 하나만 읽고 쓸 수 있는 키를 씁니다.
 - 데모 4를 같은 이름으로 여러 탭에서 열면 리더 탭 하나가 업로드합니다. 원격 요청 기록은 리더 탭에만 남습니다.
+- 데모 4의 공용 테스트 버킷은 임시 키가 페이지에 공개됩니다. 그 키로는 파일 하나의 읽기와 쓰기만 되지만, 방문자 누구나 그 파일을 덮어쓸 수 있습니다.
+- 공용 테스트 버킷의 임시 키는 페이지를 열 때 받습니다. 탭을 3일 넘게 열어 두면 키가 만료되어 받아오기와 쓰기가 실패하며, 새로고침하면 새 키를 받습니다.
 
 ## 7. 파일 구성과 출처
 
@@ -168,6 +177,8 @@ PLAYWRIGHT_PATH=<경로>/node_modules/playwright BASE=http://127.0.0.1:8766 node
 | `assets/site.css` | 스타일. 색·모서리·그림자는 발표자료의 디자인 기준을 따릅니다. |
 | `assets/fonts/` | Ubuntu, 나눔스퀘어. 발표자료와 같은 폰트이며 라이선스 파일을 포함합니다. |
 | `team.html`, `assets/team.js` | 데모 4. 화면 문구(한국어·영어)와 동작이 `team.js` 한 파일에 있습니다. |
+| `shared-bucket.json` | 데모 4의 공용 테스트 버킷 연결 정보. 저장소에는 빈 객체(`{}`)로 두고, 배포할 때 임시 키가 든 파일로 바뀝니다(8.2절). |
+| `.github/workflows/pages.yml`, `.github/scripts/shared-bucket.mjs` | GitHub Pages 배포와 임시 키 생성. 배포되는 사이트에는 포함되지 않습니다. |
 | `index.html` | 사이트 첫 화면. 발표 자료와 발표 데모를 고르는 페이지. SQL을 실행하지 않으며 `assets/common.js`로 화면 언어와 `?session=` 링크만 처리합니다. |
 | `slides/index.html`, `slides/assets/` | 발표 슬라이드와 슬라이드 전용 CSS·JS·이미지·폰트. 발표자료 원본을 수정하지 않고 복사한 것입니다. |
 | `vendor/gluesql/` | GlueSQL.js 런타임 (데모 1~3, 홈) |
@@ -203,7 +214,7 @@ cp assets/presentation.css assets/presentation.js assets/motion.js demo/slides/a
 
 이 폴더는 다른 폴더의 파일을 참조하지 않으므로 폴더째 정적 호스팅에 올릴 수 있습니다. 조건은 HTTPS 제공과 같은 Origin에서의 Worker·WASM 제공이며, COOP/COEP 응답 헤더는 필요하지 않습니다.
 
-현재 GitHub Pages에 올려 두었습니다. GitHub Pages는 응답 헤더를 설정할 수 없는 정적 호스팅입니다. 루트의 `.nojekyll`은 Pages가 파일을 가공하지 않고 그대로 제공하게 합니다.
+현재 GitHub Pages에 올려 두었습니다. GitHub Pages는 응답 헤더를 설정할 수 없는 정적 호스팅입니다. 배포는 GitHub Actions가 합니다(8.2절). 루트의 `.nojekyll`은 `main` 브랜치를 그대로 제공하던 1.9까지의 배포 방식에서 쓰던 파일이며, 지금 방식에서는 쓰이지 않습니다.
 
 ⚠️ `https://juhee200.github.io` 아래의 모든 페이지는 같은 Origin입니다. 데모 3의 localStorage 테이블과 데모 1·2의 OPFS 파일은 이 Origin의 다른 페이지와 저장 공간을 함께 씁니다.
 
@@ -234,6 +245,31 @@ cp assets/presentation.css assets/presentation.js assets/motion.js demo/slides/a
 
 📌 위 CORS 규칙과 URL 형식은 2026-12-03에 Cloudflare R2 버킷에서 이 페이지로 확인했습니다(5절). `AllowedOrigins`에는 페이지를 여는 주소를 경로 없이 적습니다. Amazon S3에서는 확인하지 않았습니다.
 
+### 8.2 공용 테스트 버킷과 배포
+
+이 저장소는 GitHub Actions(`.github/workflows/pages.yml`)로 GitHub Pages에 배포합니다. 배포할 때 공용 테스트 버킷의 임시 키를 만들어 `shared-bucket.json`으로 함께 올립니다.
+
+| 설정 위치 | 이름 | 값 |
+| --- | --- | --- |
+| Repository secret | `R2_ACCESS_KEY_ID` | 버킷 키의 Access key ID |
+| Repository secret | `R2_SECRET_ACCESS_KEY` | 버킷 키의 Secret access key |
+| Repository variable | `SHARED_BUCKET_URL` | 공용 파일의 객체 URL. 예: `https://<계정>.r2.cloudflarestorage.com/<버킷>/shared/team.sql.gz` |
+
+- 원본 키는 workflow 안에서 서명에만 쓰이고 저장소와 배포된 사이트에는 들어가지 않습니다. 배포되는 것은 임시 키입니다.
+- 임시 키는 `SHARED_BUCKET_URL`의 파일 하나에 대한 `GetObject`와 `PutObject`만 허용하고 3일 뒤 만료됩니다. 만드는 방식은 [Cloudflare R2의 임시 자격 증명](https://developers.cloudflare.com/r2/api/s3/temporary-credentials/)(로컬 서명)을 따릅니다.
+- workflow는 `main`에 push할 때와 매일 03:17(KST)에 실행되어 키를 새로 만듭니다. 위 세 값 중 하나라도 없으면 키를 만들지 않고, 페이지는 「공용 테스트 버킷」 선택지를 보이지 않습니다.
+- 버킷에는 8.1절의 CORS 규칙이 필요합니다.
+- 공용 테스트 버킷을 닫으려면 `SHARED_BUCKET_URL`을 지우고 workflow를 다시 실행합니다. 이미 내보낸 임시 키까지 바로 막으려면 원본 키를 폐기합니다.
+
+공용 목록이 엉뚱한 내용으로 바뀌었을 때의 조치입니다.
+
+| 상태 | 조치 |
+| --- | --- |
+| 목록에 원하지 않는 할 일이 있음 | 페이지의 「할 일 모두 지우기」를 누릅니다. |
+| 원격 파일이 망가져 연결되지 않음 | 버킷에서 그 파일을 지운 뒤, 주소에 `?session=새이름`을 붙여 열고 「공용 테스트 버킷」으로 연결합니다. 새 파일이 만들어집니다. |
+
+📌 파일을 지운 뒤 새 파일이 만들어지기 전까지, 이전에 연결했던 브라우저의 쓰기는 conflict로 끝납니다. 새 파일이 만들어지면 다음 받아오기에서 그 내용을 받고 다시 쓸 수 있습니다. 2026-12-03에 Cloudflare R2에서 확인했습니다.
+
 ## 9. 변경 이력
 
 | 버전 | 날짜 | 내용 |
@@ -248,6 +284,7 @@ cp assets/presentation.css assets/presentation.js assets/motion.js demo/slides/a
 | 1.7 | 2026-12-03 | 발표 자료와 데모를 고르는 `talk.html`, 발표 슬라이드 `slides/` 추가. 홈 하단에 `talk.html` 링크 추가. 루트와 기존 데모 페이지의 동작은 바꾸지 않음 |
 | 1.8 | 2026-12-03 | 고르는 페이지를 사이트 첫 화면(`index.html`)으로 바꾸고 데모 홈을 `demos.html`로 옮김. 상단 메뉴의 「홈」은 `demos.html`, 워드마크는 첫 화면으로 감 |
 | 1.9 | 2026-12-03 | 데모 4의 런타임을 npm `gluesql@0.21.1-rc.1`로 교체(`vendor/gluesql-main/` → `vendor/gluesql-rc/`). Cloudflare R2 버킷으로 S3 모드 확인. 8.1절의 CORS 규칙에서 `AllowedHeaders`를 실제로 보내는 헤더 6개로 바꿈. 데모 1~3과 `vendor/gluesql/`은 바꾸지 않음 |
+| 1.10 | 2026-12-03 | 데모 4에 「공용 테스트 버킷」 선택지 추가. 배포를 GitHub Actions로 바꾸고, 배포할 때 파일 하나만 읽고 쓰는 3일짜리 임시 키를 만들어 올림(8.2절). 데모 1~3과 `vendor/`는 바꾸지 않음 |
 
 색은 발표자료의 팔레트 안에서만 골랐습니다. 팔레트에 초록과 빨강이 없어서 쓰기는 연두색(Volt), 새로고침 안내는 검은색 면에 연두색 점으로 표시합니다.
 

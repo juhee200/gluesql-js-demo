@@ -24,6 +24,9 @@ const TEXT = {
     setupTitle: '원격 파일을 어디에 둘까요', setupHint: '이 기기의 브라우저에만 저장합니다',
     modeLocal: '연습: 이 브라우저 안', modeLocalHint: '버킷 없이 해 봅니다. 원격 파일을 이 브라우저의 localStorage에 두고, 탭 두 개가 두 사람 역할을 합니다.',
     modeS3: 'S3 호환 버킷', modeS3Hint: '노트북, 폰, 태블릿이 같은 파일을 봅니다. 조건부 쓰기(If-Match)를 지키는 저장소여야 합니다.',
+    modeShared: '공용 테스트 버킷', modeSharedHint: '키를 입력하지 않고 실제 버킷에 연결합니다. 이 페이지를 연 모든 사람이 같은 목록을 보고 고칩니다.',
+    sharedNote: '공용 테스트 버킷입니다. 이 페이지를 연 누구나 이 목록을 읽고, 고치고, 지울 수 있습니다. 개인정보는 적지 마세요.',
+    sharedGone: '공용 테스트 버킷을 지금은 쓸 수 없습니다. 다른 방식을 골라 주세요.',
     fieldUrl: '객체 URL (버킷과 파일 이름까지)', fieldRegion: 'Region', fieldAccessKey: 'Access key ID', fieldSecret: 'Secret access key', fieldToken: 'Session token (임시 키일 때만)',
     keyWarning: '키는 이 브라우저의 localStorage에만 저장합니다. 이 파일 하나만 읽고 쓸 수 있는 키를 쓰세요.',
     setupSave: '저장하고 연결', setupMissing: 'URL, Region, Access key ID, Secret access key를 모두 입력해 주세요.',
@@ -48,6 +51,7 @@ const TEXT = {
       '자동으로 받아오는 것은 이 페이지가 4초마다 refresh()를 부르기 때문입니다. 라이브러리는 스스로 확인하지 않습니다.',
       '같은 이름으로 탭을 여러 개 열면 리더 탭 하나가 DB를 잡고 업로드합니다. 원격 요청 기록은 리더 탭에만 남습니다.',
       '연습 모드의 원격 파일은 이 브라우저의 localStorage에 있습니다. 다른 기기와는 공유되지 않습니다.',
+      '공용 테스트 버킷의 키는 이 사이트를 배포할 때 만든 임시 키입니다. 파일 하나를 읽고 쓰는 것만 되고 며칠 뒤 만료됩니다.',
     ],
     local: '이 브라우저의 localStorage', practice: '연습 모드',
     empty: '할 일이 없습니다. 위에서 추가해 보세요.', notReady: '아직 테이블이 없습니다. 온라인에서 한 번 연결하면 만들어집니다.',
@@ -85,6 +89,9 @@ const TEXT = {
     setupTitle: 'Where should the remote file live?', setupHint: 'Saved in this browser only',
     modeLocal: 'Practice: inside this browser', modeLocalHint: 'Try it without a bucket. The remote file lives in this browser’s localStorage, and two tabs play two people.',
     modeS3: 'S3-compatible bucket', modeS3Hint: 'A laptop, a phone and a tablet see the same file. The store has to enforce conditional writes (If-Match).',
+    modeShared: 'Shared test bucket', modeSharedHint: 'Connect to a real bucket without entering a key. Everyone who opens this page sees and edits the same list.',
+    sharedNote: 'This is the shared test bucket. Anyone who opens this page can read, change and delete this list. Do not enter anything private.',
+    sharedGone: 'The shared test bucket is not available right now. Choose another option.',
     fieldUrl: 'Object URL (bucket and file name included)', fieldRegion: 'Region', fieldAccessKey: 'Access key ID', fieldSecret: 'Secret access key', fieldToken: 'Session token (temporary keys only)',
     keyWarning: 'The key is saved in this browser’s localStorage only. Use a key that can read and write this one file and nothing else.',
     setupSave: 'Save and connect', setupMissing: 'Fill in the URL, the region, the access key ID and the secret access key.',
@@ -109,6 +116,7 @@ const TEXT = {
       'Changes arrive automatically because this page calls refresh() every 4 seconds. The library does not poll.',
       'Several tabs under one name share one database: the leader tab holds it and uploads. Remote requests are logged in the leader tab only.',
       'In practice mode the remote file is in this browser’s localStorage. Other devices do not see it.',
+      'The key of the shared test bucket is a temporary one, issued when this site is deployed. It can read and write one file and expires after a few days.',
     ],
     local: 'this browser’s localStorage', practice: 'practice mode',
     empty: 'Nothing to do. Add a task above.', notReady: 'There is no table yet. It is created the first time this device connects online.',
@@ -188,8 +196,20 @@ const fromBase64Url = (text) => new TextDecoder().decode(fromBase64(text.replace
 const isText = (value) => typeof value === 'string' && value !== '';
 
 function validConfig(config) {
-  if (config?.mode === 'local') return true;
+  if (config?.mode === 'local' || config?.mode === 'shared') return true;
   return config?.mode === 's3' && ['url', 'region', 'accessKeyId', 'secretAccessKey'].every((name) => isText(config[name]));
+}
+
+// 공용 테스트 버킷의 임시 키는 배포할 때 만들어진다. 파일이 비었거나 기한이 지났으면 그 선택지를 보이지 않는다.
+async function sharedBucket() {
+  try {
+    const response = await fetch(new URL('../shared-bucket.json', import.meta.url), { cache: 'no-store' });
+    const bucket = await response.json();
+    const complete = ['url', 'region', 'accessKeyId', 'secretAccessKey', 'sessionToken', 'expires'].every((name) => isText(bucket[name]));
+    return complete && Date.parse(bucket.expires) > Date.now() ? bucket : null;
+  } catch {
+    return null;
+  }
 }
 
 function readConfig() {
@@ -527,18 +547,20 @@ function checkEnvironment() {
   return true;
 }
 
-function showSetup() {
+function showSetup(shared) {
   setStatus('busy', t('stepConnect'));
   setSteps([false, false, false, false]);
+  $('#mode-shared').hidden = shared === null;
   $('#setup').hidden = false;
 }
 
-async function connect() {
+// bucket: S3 연결 정보. 연습 모드에서는 null이다.
+async function connect(bucket) {
   const { gluesql } = await import('../vendor/gluesql-rc/gluesql.opfs.team.js');
   let store = practiceRemote;
-  if (config.mode === 's3') {
+  if (bucket) {
     const { s3 } = await import('../vendor/gluesql-rc/gluesql.opfs.team.s3.js');
-    const { url, region, accessKeyId, secretAccessKey, sessionToken } = config;
+    const { url, region, accessKeyId, secretAccessKey, sessionToken } = bucket;
     store = s3({ url, region, accessKeyId, secretAccessKey, ...(isText(sessionToken) ? { sessionToken } : {}) });
   }
 
@@ -564,13 +586,15 @@ async function connect() {
     busy = false;
   }
 
-  const where = config.mode === 's3' ? new URL(config.url).host : t('practice');
+  const where = bucket ? new URL(bucket.url).host : t('practice');
   $('#remote-where').textContent = where;
   $('#connection-summary').textContent = `${who} · ${where}`;
-  $('#fact-remote').textContent = config.mode === 's3' ? config.url : t('local');
-  $('#invite-box').hidden = config.mode !== 's3';
-  $('#copy-button').hidden = config.mode !== 's3';
-  if (config.mode === 's3') $('#invite-link').value = inviteLink(config);
+  $('#fact-remote').textContent = bucket?.url ?? t('local');
+  $('#invite-box').hidden = !bucket;
+  $('#copy-button').hidden = !bucket;
+  $('#invite-warning').hidden = config.mode !== 's3';
+  $('#shared-note').hidden = config.mode !== 'shared';
+  if (bucket) $('#invite-link').value = inviteLink(config);
   else $('#invite-label').textContent = t('stepInviteLocal');
   $('#invite-step').disabled = false;
   $('#workspace').hidden = false;
@@ -628,7 +652,7 @@ setupForm.addEventListener('change', () => {
 setupForm.addEventListener('submit', (event) => {
   event.preventDefault();
   const form = Object.fromEntries([...new FormData(setupForm)].map(([name, value]) => [name, String(value).trim()]));
-  const next = form.mode === 's3' ? form : { mode: 'local' };
+  const next = form.mode === 's3' ? form : { mode: form.mode };
   if (!validConfig(next)) {
     showMessage(t('setupMissing'), true);
     return;
@@ -645,7 +669,7 @@ $('#connect-step').addEventListener('click', () => {
     $('#connection').scrollIntoView({ behavior: 'smooth' });
   }
 });
-$('#invite-step').addEventListener('click', () => (config.mode === 's3' ? copyInvite() : openAsSomeoneElse()));
+$('#invite-step').addEventListener('click', () => (config.mode === 'local' ? openAsSomeoneElse() : copyInvite()));
 $('#copy-button').addEventListener('click', copyInvite);
 $('#task-form').addEventListener('submit', (event) => {
   event.preventDefault();
@@ -690,11 +714,13 @@ async function main() {
   if (!checkEnvironment()) return;
   takeInvite();
   config = readConfig();
-  if (config === null) {
-    showSetup();
+  const shared = config === null || config.mode === 'shared' ? await sharedBucket() : null;
+  if (config === null || (config.mode === 'shared' && shared === null)) {
+    if (config !== null) showMessage(t('sharedGone'), true);
+    showSetup(shared);
     return;
   }
-  await connect();
+  await connect(config.mode === 'local' ? null : config.mode === 'shared' ? shared : config);
 }
 
 main().catch((error) => {
