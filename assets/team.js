@@ -534,10 +534,10 @@ function showSetup() {
 }
 
 async function connect() {
-  const { gluesql } = await import('../vendor/gluesql-main/gluesql.opfs.team.js');
+  const { gluesql } = await import('../vendor/gluesql-rc/gluesql.opfs.team.js');
   let store = practiceRemote;
   if (config.mode === 's3') {
-    const { s3 } = await import('../vendor/gluesql-main/gluesql.opfs.team.s3.js');
+    const { s3 } = await import('../vendor/gluesql-rc/gluesql.opfs.team.s3.js');
     const { url, region, accessKeyId, secretAccessKey, sessionToken } = config;
     store = s3({ url, region, accessKeyId, secretAccessKey, ...(isText(sessionToken) ? { sessionToken } : {}) });
   }

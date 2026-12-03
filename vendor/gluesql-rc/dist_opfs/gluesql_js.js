@@ -68,6 +68,14 @@ export class Glue {
         return ret;
     }
     /**
+     * @param {any} options
+     * @returns {Promise<any>}
+     */
+    teamDump(options) {
+        const ret = wasm.glue_teamDump(this.__wbg_ptr, options);
+        return ret;
+    }
+    /**
      * @param {string} sql
      * @returns {Promise<any>}
      */
@@ -156,7 +164,7 @@ function __wbg_get_imports() {
             const ret = arg0.crypto;
             return ret;
         },
-        __wbg_debug_d8d033f929a2f5ee: function(arg0, arg1) {
+        __wbg_debug_b7fcc120c3407fbd: function(arg0, arg1) {
             console.debug(getStringFromWasm0(arg0, arg1));
         },
         __wbg_error_a6fa202b58aa1cd3: function(arg0, arg1) {
@@ -274,7 +282,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return wasm_bindgen__convert__closures_____invoke__hb73310428c029f23(a, state0.b, arg0, arg1);
+                        return wasm_bindgen__convert__closures_____invoke__ha91d61f8e0698d75(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -391,8 +399,8 @@ function __wbg_get_imports() {
             return ret;
         }, arguments); },
         __wbindgen_cast_0000000000000001: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 4341, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__h4b6c212887fc0088);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 3297, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__h3710d1ec66f9fc26);
             return ret;
         },
         __wbindgen_cast_0000000000000002: function(arg0, arg1) {
@@ -421,15 +429,15 @@ function __wbg_get_imports() {
     };
 }
 
-function wasm_bindgen__convert__closures_____invoke__h4b6c212887fc0088(arg0, arg1, arg2) {
-    const ret = wasm.wasm_bindgen__convert__closures_____invoke__h4b6c212887fc0088(arg0, arg1, arg2);
+function wasm_bindgen__convert__closures_____invoke__h3710d1ec66f9fc26(arg0, arg1, arg2) {
+    const ret = wasm.wasm_bindgen__convert__closures_____invoke__h3710d1ec66f9fc26(arg0, arg1, arg2);
     if (ret[1]) {
         throw takeFromExternrefTable0(ret[0]);
     }
 }
 
-function wasm_bindgen__convert__closures_____invoke__hb73310428c029f23(arg0, arg1, arg2, arg3) {
-    wasm.wasm_bindgen__convert__closures_____invoke__hb73310428c029f23(arg0, arg1, arg2, arg3);
+function wasm_bindgen__convert__closures_____invoke__ha91d61f8e0698d75(arg0, arg1, arg2, arg3) {
+    wasm.wasm_bindgen__convert__closures_____invoke__ha91d61f8e0698d75(arg0, arg1, arg2, arg3);
 }
 
 const GlueFinalization = (typeof FinalizationRegistry === 'undefined')

@@ -1,12 +1,12 @@
 # GlueSQL.js 데모 사이트
 
-작성일 2026-12-03 · 버전 1.8
+작성일 2026-12-03 · 버전 1.9
 
 FOSS for All 2026 발표 「프론트엔드 데이터를 SQL 한 줄로: OPFS 위에 만든 브라우저 데이터베이스」에서 소개하는 세 기능을 실제 [GlueSQL.js](https://github.com/gluesql/gluesql-js) 엔진으로 실행하는 정적 사이트입니다. 결과를 미리 만들어 두지 않으며, 화면의 모든 값은 `query()`가 돌려준 결과입니다.
 
 바로 열기: <https://juhee200.github.io/gluesql-js-demo/>
 
-데모 4(`team.html`)는 이 발표의 범위가 아닙니다. 2026-12-01에 GlueSQL.js `main`에 머지된 `gluesql/opfs/team`을 보여주는 페이지입니다.
+데모 4(`team.html`)는 이 발표의 범위가 아닙니다. 2026-12-01에 GlueSQL.js `main`에 머지된 `gluesql/opfs/team`을 보여주는 페이지이며, 런타임은 npm의 `gluesql@0.21.1-rc.1`입니다.
 
 모든 페이지의 기본 화면은 영어입니다. 상단 메뉴 끝의 「한국어」를 누르면 한국어로 바뀌고, 그 브라우저가 선택을 기억합니다.
 
@@ -133,10 +133,11 @@ S3 호환 버킷 모드는 8.1절의 버킷 준비가 끝난 뒤에 씁니다.
 - 확인한 항목: 홈의 SQL 실행과 예제 칩, 페이지별 순서 바의 상태 변화, 기록의 종류 배지, 데모 1의 저장·추가·완료·삭제·새로고침·브라우저 재시작·두 번째 탭 차단·`dump()`·`restore()`, 데모 2의 세 탭 쓰기·조회·리더 탭 종료 후 인계·인계 후 쓰기, 데모 3의 준비·JOIN·새로고침·새 탭·삭제. 서버 루트(`/`)와 하위 경로(`/demo/`) 양쪽에서 실행했습니다.
 - 확인하지 않은 항목: 실제 발표에 쓸 브라우저(일반 Chrome 창)와 프로젝터 해상도, Safari, Firefox, 탭 닫기가 아닌 브라우저 프로세스 강제 종료, `leader lost`가 실제로 발생하는 경우의 화면.
 
-데모 4는 2026-12-02에 Playwright 1.62.0의 헤드리스 Chromium과 WebKit 26.5로 52개 항목을 확인했고 두 엔진에서 모두 통과했습니다(`tests/team.e2e.cjs`, `BROWSER=webkit`으로 엔진 선택).
+데모 4는 2026-12-02에 Playwright 1.62.0의 헤드리스 Chromium과 WebKit 26.5로 52개 항목을 확인했고 두 엔진에서 모두 통과했습니다(`tests/team.e2e.cjs`, `BROWSER=webkit`으로 엔진 선택). 2026-12-03에 런타임을 `gluesql@0.21.1-rc.1`로 바꾼 뒤 같은 52개 항목을 두 엔진에서 다시 확인했고 모두 통과했습니다.
 
 - 확인한 항목: 첫 연결과 테이블 생성, 쓰기와 조건부 업로드 기록, 두 번째 사람의 연결과 자동 받아오기, 따옴표·역슬래시·한글이 든 할 일, 충돌과 다시 실행, 오프라인 읽기와 쓰기 거부, 콘솔, 새로고침 뒤 유지, 기본 언어(영어)와 한국어 전환, 폭 390px 화면, 초대 링크. S3 모드는 브라우저의 요청을 가로채는 가짜 버킷으로 설정 입력, 서명 헤더, 초대 링크, 두 브라우저 프로필 간 전달을 확인했습니다.
-- 확인하지 않은 항목: 실제 S3 호환 버킷(서명 수락, CORS, 조건부 쓰기의 동시 요청 처리), 실제 iPhone·iPad·Android 기기, Firefox.
+- 실제 버킷: 2026-12-03에 Cloudflare R2 버킷 1개로 11개 항목을 확인했고 Chromium과 WebKit에서 모두 통과했습니다. 페이지는 `http://127.0.0.1:8765`에서 열었고 브라우저 프로필 두 개가 두 기기 역할을 했습니다. 확인한 항목은 S3 설정 입력과 첫 업로드(`If-None-Match`), ETag를 버전으로 표시, 쓰기(`If-Match`), 초대 링크로 연결, 자동 받아오기, 늦은 쓰기의 412와 conflict 안내, 같은 쓰기 다시 실행, 새로고침 뒤 유지입니다. 이 확인에 쓴 스크립트는 저장소에 없습니다.
+- 확인하지 않은 항목: 배포 주소(`https://juhee200.github.io`)에서의 실제 버킷 연결, Amazon S3, 브라우저 여러 개가 같은 순간에 쓰는 경우, 임시 키(Session token), 실제 iPhone·iPad·Android 기기, Firefox.
 
 다시 확인하려면 서버를 실행한 상태에서 아래 명령을 사용합니다. `PLAYWRIGHT_PATH`에는 Playwright가 설치된 경로(예: GlueSQL.js 체크아웃의 `node_modules/playwright`)를 넣고, `BASE`에는 확인할 주소를 넣습니다. 임시 브라우저 프로필을 쓰므로 평소 쓰는 브라우저의 데이터는 바뀌지 않습니다.
 
@@ -170,7 +171,7 @@ PLAYWRIGHT_PATH=<경로>/node_modules/playwright BASE=http://127.0.0.1:8766 node
 | `index.html` | 사이트 첫 화면. 발표 자료와 발표 데모를 고르는 페이지. SQL을 실행하지 않으며 `assets/common.js`로 화면 언어와 `?session=` 링크만 처리합니다. |
 | `slides/index.html`, `slides/assets/` | 발표 슬라이드와 슬라이드 전용 CSS·JS·이미지·폰트. 발표자료 원본을 수정하지 않고 복사한 것입니다. |
 | `vendor/gluesql/` | GlueSQL.js 런타임 (데모 1~3, 홈) |
-| `vendor/gluesql-main/` | GlueSQL.js 런타임 (데모 4 전용) |
+| `vendor/gluesql-rc/` | GlueSQL.js 런타임 (데모 4 전용) |
 | `tests/e2e.cjs`, `tests/en.e2e.cjs`, `tests/team.e2e.cjs` | 5절의 확인 스크립트(한국어 화면, 영어 화면, 데모 4). 사이트 동작에는 필요하지 않습니다. |
 
 `vendor/gluesql/`은 npm 패키지 `gluesql@0.21.0`에서 브라우저용 파일 8개와 `LICENSE`(Apache-2.0)만 복사한 것입니다. 2026-11-27에 npm 레지스트리에서 받았고 내용을 수정하지 않았습니다.
@@ -179,12 +180,13 @@ PLAYWRIGHT_PATH=<경로>/node_modules/playwright BASE=http://127.0.0.1:8766 node
 - 복사한 파일: `gluesql.js`, `gluesql.opfs.js`, `gluesql.opfs.worker.js`, `gluesql.opfs.shared.js`, `dist_web/gluesql_js.js`, `dist_web/gluesql_js_bg.wasm`, `dist_opfs/gluesql_js.js`, `dist_opfs/gluesql_js_bg.wasm`
 - 0.21.0에는 `dump()`·`restore()`가 포함되어 있습니다.
 
-`vendor/gluesql-main/`은 npm에 아직 배포되지 않은 `gluesql/opfs/team`을 쓰기 위해 따로 둔 런타임입니다. `vendor/gluesql/`은 바꾸지 않았으므로 데모 1~3은 이전과 같은 파일로 동작합니다.
+`vendor/gluesql-rc/`는 `gluesql/opfs/team`을 쓰기 위해 따로 둔 런타임입니다. npm 패키지 `gluesql@0.21.1-rc.1`(dist-tag `rc`)에서 파일 7개와 `LICENSE`만 복사했습니다. 2026-12-03에 npm 레지스트리에서 받았고 내용을 수정하지 않았습니다. `vendor/gluesql/`은 바꾸지 않았으므로 데모 1~3은 이전과 같은 파일로 동작합니다.
 
-- 출처: [gluesql/gluesql-js](https://github.com/gluesql/gluesql-js) `main`의 커밋 `e61dbee`(2026-12-01)
-- 만든 방법: 2026-12-02에 그 커밋에서 `npm run build:opfs`(wasm-pack 0.13.1)를 실행하고 내용을 수정하지 않고 복사했습니다.
-- 복사한 파일: `gluesql.opfs.js`, `gluesql.opfs.worker.js`, `gluesql.opfs.shared.js`, `gluesql.opfs.team.js`, `gluesql.opfs.team.s3.js`, `dist_opfs/gluesql_js.js`, `dist_opfs/gluesql_js_bg.wasm`(7,360,253 B), `LICENSE`
-- npm에 team이 포함된 버전이 나오면 `vendor/gluesql/`을 그 버전으로 바꾸고 이 폴더를 지울 수 있습니다.
+- 패키지 integrity: `sha512-6PlutU/ZrqbDyflmBgczu7PsDIbvU3XjRF7noTifk6obLxZsU2Y+r2ycQe2Ff/bcnkaOUHereUwnZOKMuOqTTg==`
+- 패키지의 `gitHead`: [gluesql/gluesql-js](https://github.com/gluesql/gluesql-js)의 커밋 `7fbd659`. `main`의 `9922880`(2026-12-02)에 버전 번호를 바꾼 커밋 2개를 더한 것입니다.
+- 복사한 파일: `gluesql.opfs.js`, `gluesql.opfs.worker.js`, `gluesql.opfs.shared.js`, `gluesql.opfs.team.js`, `gluesql.opfs.team.s3.js`, `dist_opfs/gluesql_js.js`, `dist_opfs/gluesql_js_bg.wasm`(5,267,647 B), `LICENSE`
+- 1.8까지는 `main`의 커밋 `e61dbee`를 직접 빌드한 `vendor/gluesql-main/`을 썼습니다.
+- team이 포함된 정식 버전이 npm에 나오면 `vendor/gluesql/`을 그 버전으로 바꾸고 이 폴더를 지울 수 있습니다.
 
 `slides/`는 2026-12-03에 발표자료 폴더(이 폴더의 상위)에서 복사했습니다. 원본은 `FOSS for All 2026 발표자료.html`과 `assets/`입니다. 원본을 고치면 상위 폴더에서 아래 명령으로 다시 복사합니다.
 
@@ -217,7 +219,10 @@ cp assets/presentation.css assets/presentation.js assets/motion.js demo/slides/a
   {
     "AllowedOrigins": ["https://juhee200.github.io"],
     "AllowedMethods": ["GET", "PUT"],
-    "AllowedHeaders": ["*"],
+    "AllowedHeaders": [
+      "authorization", "x-amz-content-sha256", "x-amz-date",
+      "x-amz-security-token", "if-match", "if-none-match"
+    ],
     "ExposeHeaders": ["ETag"],
     "MaxAgeSeconds": 3600
   }
@@ -227,7 +232,7 @@ cp assets/presentation.css assets/presentation.js assets/motion.js demo/slides/a
 3. 그 버킷(가능하면 그 객체 하나)의 읽기·쓰기만 되는 키를 만듭니다. 계정 전체 권한의 키는 쓰지 않습니다.
 4. 객체 URL은 버킷과 파일 이름까지 적습니다. 예: `https://<계정>.r2.cloudflarestorage.com/<버킷>/team.sql.gz`, Region은 R2에서 `auto`입니다.
 
-⚠️ 위 CORS 규칙과 URL 형식은 각 저장소의 문서를 따른 것이며, 실제 버킷에서 이 페이지로 확인하지는 않았습니다(5절).
+📌 위 CORS 규칙과 URL 형식은 2026-12-03에 Cloudflare R2 버킷에서 이 페이지로 확인했습니다(5절). `AllowedOrigins`에는 페이지를 여는 주소를 경로 없이 적습니다. Amazon S3에서는 확인하지 않았습니다.
 
 ## 9. 변경 이력
 
@@ -242,6 +247,7 @@ cp assets/presentation.css assets/presentation.js assets/motion.js demo/slides/a
 | 1.6 | 2026-12-02 | 모든 페이지의 기본 화면을 영어로 바꾸고 한국어 선택을 추가(`assets/i18n.js`). 예제 데이터도 화면 언어를 따름. 상단 메뉴에 데모 4 링크 추가. `vendor/gluesql/`은 바꾸지 않음 |
 | 1.7 | 2026-12-03 | 발표 자료와 데모를 고르는 `talk.html`, 발표 슬라이드 `slides/` 추가. 홈 하단에 `talk.html` 링크 추가. 루트와 기존 데모 페이지의 동작은 바꾸지 않음 |
 | 1.8 | 2026-12-03 | 고르는 페이지를 사이트 첫 화면(`index.html`)으로 바꾸고 데모 홈을 `demos.html`로 옮김. 상단 메뉴의 「홈」은 `demos.html`, 워드마크는 첫 화면으로 감 |
+| 1.9 | 2026-12-03 | 데모 4의 런타임을 npm `gluesql@0.21.1-rc.1`로 교체(`vendor/gluesql-main/` → `vendor/gluesql-rc/`). Cloudflare R2 버킷으로 S3 모드 확인. 8.1절의 CORS 규칙에서 `AllowedHeaders`를 실제로 보내는 헤더 6개로 바꿈. 데모 1~3과 `vendor/gluesql/`은 바꾸지 않음 |
 
 색은 발표자료의 팔레트 안에서만 골랐습니다. 팔레트에 초록과 빨강이 없어서 쓰기는 연두색(Volt), 새로고침 안내는 검은색 면에 연두색 점으로 표시합니다.
 
