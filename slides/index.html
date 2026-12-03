@@ -1,0 +1,713 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>프론트엔드 데이터를 SQL 한 줄로 · FOSS for All 2026</title>
+  <meta name="description" content="OPFS 위에 만든 브라우저 데이터베이스, GlueSQL.js. FOSS for All 2026 발표자료.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/fonts/fonts.css">
+  <link rel="stylesheet" href="assets/presentation.css?v=20261128-closing-restored">
+  <script src="assets/presentation.js?v=20261128-demo-home" defer></script>
+  <script src="assets/motion.js?v=20261128-shared-flow" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#presentation">발표 내용으로 이동</a>
+  <header class="toolbar">
+    <a class="wordmark" href="#1" aria-label="첫 슬라이드">GlueSQL<span>.js</span></a>
+    <span class="conference">FOSS for All 2026</span>
+    <nav aria-label="발표 도구">
+      <button id="notes-button" title="리허설 노트 (N)">노트 <kbd>N</kbd></button>
+      <button id="overview-button" title="슬라이드 목차 (G)">목차 <kbd>G</kbd></button>
+      <button id="fullscreen-button" title="전체 화면 (F)">전체 화면 <kbd>F</kbd></button>
+    </nav>
+  </header>
+
+  <main class="viewport" id="presentation" tabindex="-1" aria-label="발표 슬라이드">
+    <div class="deck">
+
+      <!-- ═══════ 구성: 발표 스크립트 2026-11-16 기준 ═══════ -->
+      <section class="slide cover" data-title="프론트엔드 데이터를 SQL 한 줄로" data-section="인사와 발표자 소개" data-time="00:00">
+        <div class="cover-copy">
+          <p class="eyebrow">브라우저 안의 데이터베이스</p>
+          <h1>프론트엔드 데이터를<br>SQL 한 줄로</h1>
+          <p class="cover-subtitle">OPFS 위에 만든<br>브라우저 데이터베이스</p>
+          <div class="byline"><span>GlueSQL.js</span><span>FOSS for All 2026</span></div>
+        </div>
+        <div class="cover-art">
+          <img class="deck-emoji cover-mascot" src="assets/emoji/crab-database.png" width="1254" height="1254" alt="파란 데이터베이스 위에서 반기는 게 캐릭터">
+        </div>
+        <aside class="speaker-notes">안녕하세요. 발표 제목은 프론트엔드 데이터를 SQL 한 줄로, OPFS 위에 만든 브라우저 데이터베이스입니다. 인사와 제목만 말하고 발표자 소개로 넘어갑니다.</aside>
+      </section>
+
+      <section class="slide intro2" data-title="발표자 소개" data-section="인사와 발표자 소개" data-time="00:15">
+        <div class="intro-a-wrap">
+          <figure class="intro-a-photo"><img src="assets/profile.jpg" alt="발표자 이주희"></figure>
+          <div class="intro-a-copy">
+            <p class="intro-hello">안녕하세요</p>
+            <h2 class="intro-name"><span class="name">이주희</span><span class="light">입니다.</span></h2>
+            <ul class="intro-lines"><li>3년차 서버 개발자</li><li>glueSQL contributor</li><li>KSUG 운영진</li><li>오픈소스 기여모임 멘토</li></ul>
+            <div class="intro-like"><strong>만드는 것과 함께 배우는 것을 좋아합니다</strong><span>해커톤에 참여하는 걸 좋아하고 오픈소스와<br>개발자 커뮤니티에서 경험을 나누고 있습니다.</span></div>
+          </div>
+        </div>
+        <aside class="speaker-notes">저는 3년차 서버 개발자 이주희입니다. GlueSQL에 기여하고 있고, KSUG 운영진과 오픈소스 기여모임 멘토를 하고 있습니다. 만드는 것과 함께 배우는 것을 좋아합니다. 해커톤에 참여하는 걸 좋아하고 오픈소스와 개발자 커뮤니티에서 경험을 나누고 있습니다. 2026 오픈소스 컨트리뷰션 아카데미에서 GlueSQL에 처음 참여했고, 이후 GlueSQL.js에서 OPFS 스토리지, Worker 엔트리 포인트, 멀티탭 연결을 작업했습니다. 오늘 발표는 이 GlueSQL.js 작업 이야기입니다. 01:00에 오늘의 순서로 넘어갑니다.</aside>
+      </section>
+
+      <section class="slide toc-slide" data-title="오늘의 순서" data-section="인사와 발표자 소개" data-time="01:00">
+        <div class="toc-intro"><h2>프론트엔드 데이터를<br>SQL 한 줄로</h2><p class="small">SQL 기초만 있으면 됩니다. Rust·WASM은 몰라도 됩니다.</p></div>
+        <div class="toc-agenda"><p class="eyebrow">오늘의 순서</p>
+        <ol class="toc-list">
+          <li><span class="toc-num">01</span><div><strong>오늘 소개할 내용</strong><p>라이브러리와 주요 기능을 소개한 뒤 데모로 확인합니다</p></div></li>
+          <li><span class="toc-num">02</span><div><strong>왜 만들게 되었나</strong><p>서버 없이 로컬에 저장하고, SQL로 조회하고 싶었던 이유</p></div></li>
+          <li><span class="toc-num">03</span><div><strong>기존 브라우저 DB와 비교</strong><p>브라우저 저장 방식 비교와 GlueSQL.js의 장점 세 가지</p></div></li>
+          <li><span class="toc-num">04</span><div><strong>딥다이브</strong><p>저장소 추상화, OPFS와 동기 Core, Shared OPFS</p></div></li>
+          <li><span class="toc-num">05</span><div><strong>다음은..?</strong><p>남은 과제, 기기·사람 사이의 데이터 이동과 공유</p></div></li>
+        </ol></div>
+        <aside class="speaker-notes">오늘의 순서입니다. 오늘 소개할 내용, 왜 만들게 되었나, 기존 브라우저 DB와 비교, 딥다이브, 마지막으로 남은 과제와 기기·사람 사이로 데이터를 옮기고 공유하기 위한 기여 이야기를 소개합니다. SQL 기초만 있으면 따라오실 수 있습니다. 01:30에 1구간으로 넘어갑니다.</aside>
+      </section>
+
+      <section class="slide dark section-cover" data-title="1. 오늘 소개할 내용" data-section="1. 오늘 소개할 내용" data-time="01:30">
+        <div><h2>오늘 소개할 내용</h2></div>
+        <span class="section-number">01</span>
+        <aside class="speaker-notes">브라우저에 데이터를 저장하고 SQL로 조회하는 라이브러리를 소개합니다. 먼저 어떤 일을 할 수 있는지 보여드리겠습니다.</aside>
+      </section>
+
+      <section class="slide statement center library-intro" data-title="프론트엔드에서 SQL로 데이터 관리" data-section="1. 오늘 소개할 내용" data-time="01:40">
+        <h2 class="statement-text">프론트엔드에서 브라우저 데이터를<br><span class="hl">SQL로 조회, 저장하는</span><br>라이브러리에 대해서 소개합니다!</h2>
+        <aside class="speaker-notes">프론트엔드에서 브라우저 데이터를 SQL로 조회, 저장하는 라이브러리에 대해서 소개합니다! 어떤 라이브러리인지와 주요 기능을 소개하고, 이 구간 마지막에 동작하는 모습을 보겠습니다.</aside>
+      </section>
+
+      <section class="slide statement center" data-title="바로 GlueSQL.js 입니다." data-section="1. 오늘 소개할 내용" data-time="01:55">
+        <h2 class="statement-text">바로 <span class="hl">GlueSQL.js</span> 입니다.</h2>
+        <aside class="speaker-notes">바로 GlueSQL.js 입니다. 이름을 소개한 뒤 다음 장표에서 라이브러리의 역할과 기여 범위를 설명합니다.</aside>
+      </section>
+
+      <section class="slide statement center" data-title="한 문장 정리: GlueSQL.js" data-section="1. 오늘 소개할 내용" data-time="02:00">
+        <p class="eyebrow">오픈소스 · GlueSQL.js</p>
+        <h2 class="statement-text">GlueSQL 엔진을 JavaScript에서<br>사용할 수 있게 하는<br><span class="hl">라이브러리</span>입니다.</h2>
+        <p class="lead">브라우저와 Node.js를 지원하고,<br>메모리·Web Storage·OPFS 등 저장 방식을 선택할 수 있습니다.</p>
+        <p class="small">제가 기여한 기능 · <span class="hl">OPFS 영속 저장 · Worker 실행 · 멀티탭 공유</span></p>
+        <aside class="speaker-notes">오늘 소개할 오픈소스는 GlueSQL.js입니다. GlueSQL.js는 GlueSQL 엔진을 JavaScript에서 사용할 수 있게 하는 라이브러리입니다. 브라우저와 Node.js를 지원하고, 메모리·Web Storage·OPFS 등 저장 방식을 선택할 수 있습니다. 저는 이 프로젝트에 OPFS 영속 저장, Worker 실행, 멀티탭 공유 기능을 구현해 기여했습니다.</aside>
+      </section>
+
+      <section class="slide" data-title="GlueSQL 본체 소개" data-section="1. 오늘 소개할 내용" data-time="02:20">
+        <p class="eyebrow">GlueSQL 본체 · Apache-2.0</p>
+        <div class="emoji-heading"><h2>Rust로 작성된<br>내장형 SQL 데이터베이스 엔진</h2><img class="deck-emoji" src="assets/emoji/database-rust.png" width="1254" height="1254" alt="" aria-hidden="true"></div>
+        <p class="lead">SQL 파싱, 실행 계획, 실행은 엔진이 맡습니다. 저장소는 고르거나 직접 연결합니다.</p>
+        <div class="bento cols-3"><div><span class="num">01</span><strong>저장소 선택</strong><p>메모리 · 임베디드 DB(redb)<br>파일(CSV·JSON·Parquet)<br>외부 DB(MongoDB·Redis)</p></div><div><span class="num">02</span><strong>스키마가 있는 데이터와 없는 데이터</strong><p>스키마를 정의한 테이블과 스키마리스 테이블을 함께 조회합니다</p></div><div><span class="num">03</span><strong>SQL과 Query Builder</strong><p>SQL로 쓰거나 Rust Query Builder로 조립합니다. 둘 다 같은 엔진에서 실행됩니다</p></div></div>
+        <p class="bottom-statement">프로그램 안에 라이브러리로 넣어서 SQL을 해석하고 실행하는 엔진이에요.<br>실제 데이터를 어디에 저장할지는 <span class="hl">저장소를 따로 연결해서</span> 정합니다.</p>
+        <aside class="speaker-notes">GlueSQL 본체를 소개합니다. GlueSQL은 Rust로 작성된 내장형 SQL 데이터베이스 엔진이고 Apache-2.0 라이선스의 오픈소스입니다. 프로그램 안에 라이브러리로 넣어서 SQL을 해석하고 실행하는 엔진이에요. 실제 데이터를 어디에 저장할지는 저장소를 따로 연결해서 정합니다. 스키마를 정의한 테이블과 스키마리스 테이블을 함께 조회할 수 있고, SQL과 Rust Query Builder가 같은 엔진에서 실행됩니다. 근거는 gluesql 저장소 README(0.20.0)입니다.</aside>
+      </section>
+
+      <section class="slide wasm-browser-slide" data-title="이 엔진을 브라우저로 가져온 게 GlueSQL.js입니다" data-section="1. 오늘 소개할 내용" data-time="02:40">
+        <div class="copy"><h2>이 엔진을 브라우저로 가져온 게<br>GlueSQL.js입니다</h2></div>
+        <div class="browser-build" role="group" aria-label="Rust 엔진을 WASM으로 컴파일해 브라우저에서 실행하고 세 저장소를 연결하는 구조">
+          <div class="rust-source">
+            <p>Rust로 작성한</p>
+            <h3>GlueSQL 엔진</h3>
+            <p>SQL 해석·실행</p>
+          </div>
+          <div class="compile-path"><span>WASM으로<br>컴파일</span><span class="compile-arrow" aria-hidden="true">→</span></div>
+          <div class="browser-runtime">
+            <div class="browser-runtime-heading"><div><strong>브라우저</strong><span>GlueSQL.js</span></div><code>db.query(SQL)</code></div>
+            <div class="browser-wasm"><strong>GlueSQL 엔진 · WASM</strong><p>브라우저 안에서 SQL 해석·실행</p></div>
+            <div class="browser-storage-ports" role="group" aria-label="연결할 수 있는 저장소">
+              <div><h3>Memory</h3><p>실행 중인 메모리</p></div>
+              <div><h3>Web Storage</h3><p>localStorage<br>sessionStorage</p></div>
+              <div><h3>OPFS</h3><p>브라우저 안의 파일</p></div>
+            </div>
+          </div>
+        </div>
+        <p class="small browser-storage-note">Memory·Web Storage는 기본 연결, OPFS는 전용 연결을 사용합니다.</p>
+        <aside class="speaker-notes">앞에서 소개한 Rust 기반 GlueSQL 엔진을 브라우저에서 사용할 수 있게 하는 것이 GlueSQL.js입니다. 패키지 빌드 단계에서 Rust 엔진을 WebAssembly로 컴파일하고, 브라우저에서 WASM 모듈을 불러와 실행합니다. JavaScript의 db.query(SQL)로 엔진에 SQL을 전달합니다. 엔진은 연결한 저장소를 통해 데이터를 읽고 씁니다. Memory는 실행 중인 메모리이며 Web Storage는 localStorage와 sessionStorage입니다. OPFS는 브라우저가 제공하는 파일 공간입니다. 기본 gluesql 연결에서는 Memory와 Web Storage를 사용하고, OPFS는 전용 엔트리 포인트와 Worker를 통해 사용합니다. 그림은 라이브러리의 저장소 선택지를 나타내며 OPFS까지 하나의 기본 연결에서 혼합한다는 뜻은 아닙니다. 출처: https://github.com/gluesql/gluesql-js / demo/vendor/gluesql/gluesql.js / demo/vendor/gluesql/gluesql.opfs.js / demo/vendor/gluesql/dist_web/gluesql_js.js</aside>
+      </section>
+
+      <section class="slide" data-title="할 수 있는 것 세 가지" data-section="1. 오늘 소개할 내용" data-time="02:55">
+        <h2>할 수 있는 것 세 가지</h2>
+        <div class="bento cols-3"><div><strong>브라우저를 다시 열어도 남는 데이터</strong><p>OPFS 파일에 저장</p><code class="line">gluesql/opfs</code></div><div><strong>탭 여러 개가 함께 쓰는 하나의 DB</strong><p>리더 선출과 failover</p><code class="line">gluesql/opfs/shared</code></div><div><strong>저장소가 다른 테이블의 JOIN</strong><p>테이블마다 <code>ENGINE</code>으로 저장소 선택</p><code class="line">gluesql</code></div></div>
+        <p class="bottom-statement">셋 다 <span class="hl">import 경로 하나</span>와 같은 <code>query()</code>로 씁니다</p>
+        <aside class="speaker-notes">할 수 있는 것은 세 가지입니다. 브라우저를 다시 열어도 남는 데이터, 탭 여러 개가 함께 쓰는 하나의 DB, 저장소가 다른 테이블의 JOIN입니다. 셋 다 import 경로 하나와 같은 query()로 씁니다. 이 중 OPFS 영속 저장 기능을 환경 설명과 데모로 먼저 확인하겠습니다.</aside>
+      </section>
+
+      <section class="slide" data-title="백엔드 없는 웹 페이지" data-section="1. 오늘 소개할 내용" data-time="03:20">
+        <h2>지금 보시는 건<br>로컬에서 연 웹 페이지입니다</h2>
+        <div class="arch">
+          <div class="arch-node"><strong>브라우저</strong><span>localhost:8766</span></div>
+          <span class="arch-link" aria-hidden="true">←</span>
+          <div class="arch-node"><strong>정적 파일 서버</strong><span>HTML · JS · WASM 전달</span></div>
+          <span class="arch-link is-off" aria-hidden="true">⋯</span>
+          <div class="arch-group"><div class="arch-node is-off"><strong>DB 서버</strong><span>없음</span></div><div class="arch-node is-off"><strong>SQL 실행 백엔드</strong><span>없음</span></div></div>
+        </div>
+        <aside class="speaker-notes">데모 환경은 로컬에서 연 웹 페이지입니다. 정적 파일을 전달하는 서버만 있고, 데이터를 저장하거나 SQL을 실행하는 백엔드는 없습니다.</aside>
+      </section>
+
+      <section class="slide replay-slide" data-title="데모 1 · 브라우저를 다시 열어도 남는 데이터" data-section="1. 오늘 소개할 내용" data-time="03:30">
+        <div class="replay-copy">
+          <p class="eyebrow">데모 1 · OPFS 영속성</p>
+          <h2>다시 열어도<br>데이터는 그대로</h2>
+          <ol class="replay-steps"><li>테이블 생성, 세 행 저장</li><li>새로고침 후 조회</li><li>브라우저 재시작 후 조회</li></ol>
+          <div class="demo-access"><div class="actions"><a class="button filled demo-link small-link" href="https://juhee200.github.io/gluesql-js-demo/" target="_blank" rel="noopener" aria-label="실제 데모 홈 열기 (새 탭)">실제 데모 열기 ↗</a></div><a class="demo-qr demo-link" href="https://juhee200.github.io/gluesql-js-demo/" target="_blank" rel="noopener" aria-label="QR 코드로 데모 사이트 열기 (새 탭)"><img src="assets/gluesql-js-demo-qr.png" width="1147" height="1147" alt="공개 GlueSQL.js 데모 사이트 QR 코드"><span>직접 해보기</span></a></div>
+        </div>
+        <div class="replay" data-replay="opfs" data-video="" aria-label="OPFS 영속성 데모 재생 화면"></div>
+        <aside class="speaker-notes">데모 1입니다. 할 일 테이블 TalkTodo를 만들고 3행을 저장합니다. 새로고침 후 같은 조회를 실행하면 3행이 그대로 나옵니다. 브라우저를 완전히 종료하고 다시 열어 조회해도 3행 그대로입니다. 화면은 자동 재생이며 하단 문구가 단계를 안내합니다. 장표 안의 화면은 재현한 애니메이션입니다. 실제 데모 열기 버튼으로 https://juhee200.github.io/gluesql-js-demo/를 새 탭에서 열고, 홈에서 OPFS 영속성 데모를 선택합니다. 발표 중에는 같은 호스트·포트·브라우저 프로필을 유지합니다. 이어서 제가 왜 이런 기능을 만들게 됐는지 이야기하며 04:30에 2구간으로 넘어갑니다.</aside>
+      </section>
+
+      <section class="slide dark section-cover" data-title="2. 왜 만들게 되었나" data-section="2. 왜 만들게 되었나" data-time="04:30">
+        <div><h2>왜 만들게 되었나</h2></div>
+        <span class="section-number">02</span>
+        <aside class="speaker-notes">제가 겪은 상황을 말씀드리고, 비슷한 상황을 겪으신 분이 있는지 여쭤보겠습니다.</aside>
+      </section>
+
+      <section class="slide maker-slide" data-title="혼자 서비스를 만들다가..." data-section="2. 왜 만들게 되었나" data-time="04:35">
+        <div class="maker-layout">
+          <div class="maker-copy">
+            <h2 style="font-size:44px;white-space:nowrap">혼자 서비스를 만들다가...</h2>
+            <div class="maker-projects">
+              <p><span>01</span><strong>플러그인</strong><small>출시했습니다</small></p>
+              <p><span>02</span><strong>해커톤</strong><small>나갔습니다</small></p>
+              <p><span>03</span><strong>사내 오락 사이트</strong><small>만들어 배포했습니다</small></p>
+            </div>
+            <p class="maker-takeaway">거창한 서버까지 띄울 건 아니고,<br><span class="hl">내 브라우저에 가볍게 저장해 두고</span><br>쓰고 싶은 순간이 옵니다</p>
+          </div>
+          <figure class="maker-art"><img src="assets/maker-workspace.png" alt="노트북, 플러그인 조각과 게임 컨트롤러가 놓인 작은 소프트웨어 작업실 일러스트"></figure>
+        </div>
+        <aside class="speaker-notes">저는 만드는 것을 좋아해서 혼자 이것저것 만들어 봅니다. 플러그인을 출시했고, 해커톤에 나갔고, 사내 오락 사이트를 만들어 배포했습니다. 거창한 서버까지 띄울 건 아니고, 내 브라우저에 가볍게 저장해 두고 쓰고 싶은 순간이 옵니다. 여기서는 내 브라우저에서 쓰는 작은 도구의 로컬 데이터를 이야기합니다.</aside>
+      </section>
+
+      <section class="slide" data-title="서버까지 띄울 일은 아니었습니다" data-section="2. 왜 만들게 되었나" data-time="05:00">
+        <h2>서버까지 띄울 일은 아니었습니다</h2>
+        <div class="halves">
+          <div><small>원한 것</small><span class="big" style="font-size:44px">서버 없는<br>로컬 저장</span><p>내 브라우저에서 바로 보고,<br>필요하면 가볍게 옮겨서<br>이어 쓰고 싶었습니다</p></div>
+          <div><small>부딪힌 벽</small><span class="big" style="font-size:44px">그래서<br><code>localStorage</code>를 썼더니</span><p>처음엔 간단했지만,<br>데이터와 조회 조건이 늘어나자<br>직접 짤 코드도 많아졌습니다</p></div>
+        </div>
+        <aside class="speaker-notes">제가 원한 것은 서버 없는 로컬 저장이었습니다. 내 브라우저에서 데이터를 바로 보고, 필요하면 데이터를 옮겨 다른 환경에서 이어 쓰고 싶은 정도였습니다. 그래서 처음에는 localStorage를 썼습니다. 저장하고 읽는 일은 간단했지만, 데이터와 조회 조건이 늘면서 저장·조회 코드를 직접 관리해야 했습니다. 다음 장에서 처음의 간단한 저장 코드를 보고, 이어서 어떤 코드가 늘어났는지 살펴보겠습니다. 데이터를 옮긴다는 것은 명시적으로 내보내고 가져오는 사용 흐름이며, 브라우저 저장소가 기기 간 자동 동기화된다는 뜻은 아닙니다.</aside>
+      </section>
+
+
+
+      <section class="slide" data-title="처음에는 충분하다" data-section="2. 왜 만들게 되었나" data-time="06:00">
+        <h2>처음에는 충분합니다</h2>
+        <div class="annotated">
+          <pre class="code-panel"><code>localStorage.setItem('bookmarks', <mark data-n="1"><b>JSON</b>.stringify(bookmarks)</mark>);
+
+<b>const</b> bookmarks = <mark data-n="2"><b>JSON</b>.parse(localStorage.getItem('bookmarks'))</mark>;</code></pre>
+          <div class="callouts"><div><b>1</b><span>localStorage에 문자열로 저장</span></div><div><b>2</b><span>읽어서 객체로 변환</span></div></div>
+        </div>
+        <aside class="speaker-notes">개인 북마크 도구를 예로 들어보겠습니다. 처음에는 bookmarks 배열을 localStorage에 JSON 문자열로 저장하고, 읽어서 객체로 바꾸면 충분합니다. 다음 두 장에서도 같은 북마크 데이터를 사용합니다.</aside>
+      </section>
+
+      <section class="slide storage-pain-slide" data-title="저장도, 조회도 복잡해집니다" data-section="2. 왜 만들게 되었나" data-time="06:15">
+        <h2>저장도, 조회도 복잡해집니다</h2>
+        <p class="lead">북마크 배열을 한 키에 저장하면, 읽음 표시 하나를 바꿔도<br><span class="hl">전체 배열을 JSON으로 다시 저장</span>해야 합니다.</p>
+        <div class="bento"><div><span class="num">01</span><strong>폴더 연결</strong><p>폴더 이름 찾아 합치기</p></div><div><span class="num">02</span><strong>읽은 링크 제외</strong><p>안 읽은 링크만 고르기</p></div><div><span class="num">03</span><strong>폴더별 집계</strong><p>안 읽은 링크 수 세기</p></div><div><span class="num">04</span><strong>개수순 정렬</strong><p>많이 쌓인 폴더부터 보기</p></div></div>
+        <p class="bottom-statement">필드 이름·타입 검증부터 <span class="hl">관계 조회와 집계</span>까지, 앱에서 직접 처리해야 했습니다</p>
+        <aside class="speaker-notes">앞 장처럼 bookmarks 배열을 localStorage의 한 키에 JSON 문자열로 저장한 경우입니다. 메모리에 없는 값을 고치려면 JSON 전체를 읽고 파싱하고, 읽음 표시를 바꾼 뒤 다시 직렬화해 그 키의 값 전체를 저장합니다. 이미 메모리에 있다면 매번 다시 읽을 필요는 없지만 저장 단위는 여전히 문자열 값 하나입니다. localStorage에서 모든 데이터를 반드시 한 키에 넣어야 한다는 뜻은 아닙니다. 키를 나눌 수도 있지만 필드 이름·타입 검증과 데이터 연결은 앱에서 책임져야 합니다. 다음 예제는 bookmarks와 folders를 연결해 폴더 이름을 찾고, 아직 읽지 않은 링크를 폴더별로 세어 많은 순으로 정렬합니다. 혼자 브라우저에서 모아 둔 북마크를 정리하는 상황입니다. 성능이나 번들 크기의 우위를 주장하는 예제가 아닙니다. 출처: https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API/Using_the_Web_Storage_API / https://developer.mozilla.org/en-US/docs/Web/API/Storage/setItem</aside>
+      </section>
+
+      <section class="slide query-comparison-slide" data-title="SQL이면 쿼리 하나" data-section="2. 왜 만들게 되었나" data-time="06:45">
+        <div class="copy"><h2>SQL이면 쿼리 하나</h2><p class="lead">개인 북마크 · 폴더별로 아직 읽지 않은 링크가 많은 순으로</p></div>
+        <div class="compare">
+          <div><span class="compare-label">JavaScript · 두 JSON을 읽고 연결·집계·정렬</span><pre class="code-panel muted"><code><b>const</b> bookmarks = JSON.parse(
+  localStorage.getItem('bookmarks') ?? '[]');
+<b>const</b> folders = JSON.parse(
+  localStorage.getItem('folders') ?? '[]');
+<b>const</b> byId = <b>new Map</b>(folders.map(f => [f.id, f]));
+<b>const</b> counts = <b>new Map</b>();
+<b>for</b> (<b>const</b> b <b>of</b> bookmarks) {
+  <b>const</b> f = byId.get(b.folderId);
+  <b>if</b> (b.isRead || !f) <b>continue</b>;
+  counts.set(f.id, (counts.get(f.id) ?? 0) + 1);
+}
+<b>const</b> result = [...counts]
+  .map(([id, unread]) => ({ ...byId.get(id), unread }))
+  .sort((a, b) => b.unread - a.unread || a.id - b.id);</code></pre></div>
+          <span class="compare-arrow" aria-hidden="true">→</span>
+          <div><span class="compare-label">SQL · 같은 데이터를 테이블에 저장한 뒤</span><pre class="code-panel"><code><b>SELECT</b> f.id, f.name,
+       <b>COUNT</b>(*) <b>AS</b> unread
+<b>FROM</b> bookmarks b
+<b>JOIN</b> folders f <b>ON</b> b.folderId = f.id
+<b>WHERE</b> b.isRead = <b>FALSE</b>
+<b>GROUP BY</b> f.id, f.name
+<b>ORDER BY</b> unread <b>DESC</b>, f.id <b>ASC</b>;</code></pre>
+            <div class="query-result"><table><caption>같은 결과 · 폴더 / 안 읽은 링크 수</caption><tbody><tr><td>개발 자료</td><td><b>3</b></td></tr><tr><td>여행 준비</td><td><b>1</b></td></tr></tbody></table></div>
+          </div>
+        </div>
+        <p class="bottom-statement">기능을 만드는 코드 사이로 <span class="hl">조회 절차를 직접 조립하는 코드</span>가 늘어났습니다</p>
+        <aside class="speaker-notes">개인 북마크 도구에서 폴더별로 아직 읽지 않은 링크가 몇 개인지, 많은 순으로 보고 싶은 상황입니다. bookmarks는 id·folderId·isRead, folders는 id·name을 가집니다. id와 folderId는 정수, isRead는 null이 없는 boolean, 폴더 id는 고유하다고 가정합니다. 왼쪽은 두 JSON을 읽고 Map으로 폴더 이름을 연결해 안 읽은 링크를 집계하고 정렬합니다. 오른쪽은 같은 데이터가 bookmarks와 folders 테이블에 저장된 상태의 조회 SQL입니다. JSON을 자동으로 테이블로 바꿔준다는 뜻이 아니며 CREATE TABLE·INSERT와 DB 초기화 코드는 생략했습니다. 두 예제 모두 읽은 링크와 연결할 폴더가 없는 링크는 제외합니다. 안 읽은 링크가 없는 폴더는 결과에 나오지 않으며, 같은 개수일 때는 폴더 id 오름차순으로 정렬합니다. 결과는 id를 포함하며 화면에서는 폴더 이름·안 읽은 링크 수만 표시합니다. 예시 결과는 개발 자료 3개, 여행 준비 1개입니다. 자바스크립트로 더 짧게 작성할 수 없다는 뜻은 아닙니다. 조건·관계·집계·정렬이 늘 때 조회 절차를 앱에서 반복 구현하게 된 경험을 설명합니다. 배열 처리만으로 충분한 작은 데이터에도 WASM 엔진이 반드시 필요하다는 주장은 하지 않습니다.</aside>
+      </section>
+
+      
+
+      
+
+      <section class="slide storage-needs-slide" data-title="필요했던 조건 세 가지" data-section="2. 왜 만들게 되었나" data-time="07:30">
+        <h2>필요했던 조건 세 가지</h2>
+        <div class="checklist">
+          <div><span>서버 없이 <strong class="hl">브라우저에 영속 저장</strong></span><small>다시 열어도 남는 데이터</small></div>
+          <div><span>관계 조회·집계·정렬을 <strong class="hl">SQL로 표현</strong></span><small>조회 의도를 한곳에</small></div>
+          <div><span>작은 도구에 <strong class="hl">라이브러리로 연결</strong></span><small>별도 DB 서버 없이 시작</small></div>
+        </div>
+        <p class="bottom-statement">이 조건에 맞는 <span class="hl">기존 브라우저 저장 방식</span>부터 하나씩 살펴봤습니다</p>
+        <aside class="speaker-notes">제가 원한 조건은 세 가지였습니다. 서버 없이 브라우저에 데이터를 남기고, 관계 조회·집계·정렬을 SQL로 표현하고, 작은 도구에도 라이브러리로 연결해 시작하는 것입니다. 가볍게 붙인다는 것은 별도 DB 서버를 운영하지 않는 구성의 단순함을 뜻하며 WASM 번들 크기나 실행 속도의 우위를 뜻하지 않습니다. 영속 저장도 사용자 삭제나 브라우저 저장 정책과 용량 제한을 따릅니다. 이 조건에 맞는 기존 브라우저 저장 방식이 있는지 하나씩 살펴봤습니다. 다음 구간은 저장 API와 SQL 엔진의 역할을 구분하며 비교합니다.</aside>
+      </section>
+
+      <section class="slide section3 dark section-cover" data-title="3. 기존 브라우저 DB와 비교" data-section="3. 기존 브라우저 DB와 비교" data-time="08:00">
+        <div><h2>기존 브라우저 DB와<br>비교</h2></div>
+        <span class="section-number">03</span>
+        <aside class="speaker-notes">같은 할 일 데이터를 무엇으로 저장하고 어떻게 조회하는지 비교합니다. 브라우저 저장소의 종류를 먼저 소개한 뒤, 헤더 없는 멀티탭을 중심으로 GlueSQL.js의 선택 이유를 설명합니다.</aside>
+      </section>
+
+      <section class="slide section3 storage-overview-slide" data-title="브라우저 저장소 한눈에 보기" data-section="3. 기존 브라우저 DB와 비교" data-time="08:05">
+        <div class="copy"><h2>브라우저 저장소 한눈에 보기</h2></div>
+        <div class="storage-overview-wrap" tabindex="0" role="region" aria-label="브라우저 저장 방식 비교표, 좁은 화면에서는 좌우로 스크롤">
+          <table class="storage-overview">
+            <thead><tr><th scope="col">구분</th><th scope="col"><code>localStorage</code></th><th scope="col"><code>sessionStorage</code></th><th scope="col">IndexedDB</th><th scope="col">WebSQL</th><th scope="col">SQLite WASM</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">데이터 모델</th><td>문자열 키-값</td><td>문자열 키-값</td><td>객체 저장소<small>Object Store</small></td><td>관계형 SQL</td><td>관계형 SQL</td></tr>
+              <tr><th scope="row">제공 방식</th><td>내장 Web API</td><td>내장 Web API</td><td>내장 Web API</td><td>내장 Web API</td><td>외부 라이브러리<small>WASM 번들</small></td></tr>
+              <tr><th scope="row">실행 방식</th><td>동기<small>메인 스레드</small></td><td>동기<small>메인 스레드</small></td><td>비동기<small>이벤트 기반</small></td><td>비동기<small>콜백 기반</small></td><td>Worker에서 실행<small>OPFS 동기 I/O</small></td></tr>
+              <tr><th scope="row">저장 용량</th><td>약 5 MiB</td><td>약 5 MiB</td><td>origin 쿼터</td><td>브라우저별 상이</td><td>OPFS 쿼터</td></tr>
+              <tr><th scope="row">수명·범위</th><td>origin별<small>재방문 시 유지</small></td><td>origin + 탭별<small>탭 세션 동안 유지</small></td><td>origin별<small>사이트 데이터로 유지</small></td><td>origin별<small>과거 구현</small></td><td>origin별<small>OPFS 파일로 유지</small></td></tr>
+              <tr><th scope="row">저장 백엔드</th><td>브라우저 관리</td><td>브라우저 관리</td><td>브라우저 관리</td><td>내장 SQLite</td><td>OPFS 등</td></tr>
+              <tr><th scope="row">현재 상태</th><td>표준 API</td><td>표준 API</td><td>표준 API</td><td><strong>지원 중단</strong></td><td>사용 가능<small>외부 SQL 엔진</small></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="small storage-overview-note"><strong class="hl" style="font-weight:700">모든 브라우저 저장소는 기본적으로 브라우저 프로필과 Origin을 기준으로 격리됩니다.</strong><br><code>sessionStorage</code>는 여기에 탭이라는 격리 단위가 추가되며, 새로고침 후에도 유지됩니다.<br>SQLite WASM은 OPFS 사용 기준이며, 저장 용량·삭제 정책은 브라우저와 기기 환경에 따라 달라집니다.</p>
+        <aside class="speaker-notes">다섯 가지 저장 방식을 데이터 모델·제공 방식·실행 방식·저장 용량·수명과 범위·저장 백엔드·현재 상태로 비교합니다. 모든 브라우저 저장소는 기본적으로 브라우저 프로필과 Origin을 기준으로 격리됩니다. 같은 Origin이어도 프로필이 다르면 별도 저장 공간입니다. sessionStorage는 여기에 탭이라는 격리 단위가 추가됩니다. 일반적인 최상위 페이지의 브라우저 관리 저장소를 기준으로 설명하며, 서드파티 임베드에는 추가 저장소 분할이 적용될 수 있습니다. localStorage 다음의 sessionStorage는 같은 문자열 API이지만 origin과 탭으로 나뉘며 페이지 세션 동안만 유지됩니다. 새로고침에는 남고 세션 종료 시 정리됩니다. 표의 SQL 엔진과 저장 API는 같은 계층이라는 뜻이 아닙니다. localStorage 단독 한도는 약 5 MiB이며 sessionStorage까지 합친 Web Storage 한도 10 MiB와 구분합니다. IndexedDB의 내부 엔진은 웹 표준이 보장하는 항목이 아니므로 특정 브라우저의 엔진 이름을 고정하지 않았습니다. SQLite WASM은 표준 Web API가 아닌 외부 라이브러리이고 표의 Worker·쿼터 설명은 OPFS 영속 저장 경로에 해당합니다. 메모리·kvvfs 등 다른 경로도 있습니다. 상세 비교는 다음 장에서 이어갑니다. 출처: https://developer.mozilla.org/en-US/docs/Web/API/Window/sessionStorage / https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria / https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API / https://www.w3.org/TR/webdatabase/ / https://developer.chrome.com/blog/deprecating-web-sql / https://sqlite.org/wasm/doc/trunk/persistence.md</aside>
+      </section>
+
+      <section class="slide section3 origin-slide" data-title="Origin이란?" data-section="3. 기존 브라우저 DB와 비교" data-time="08:20">
+        <div class="copy"><h2>Origin이란?</h2><p class="origin-formula">Origin = Scheme(프로토콜) + Host + Port</p></div>
+        <div class="origin-table-wrap">
+          <table class="origin-table">
+            <thead><tr><th scope="col">URL</th><th scope="col">같은 Origin?</th><th scope="col">이유</th></tr></thead>
+            <tbody>
+              <tr><td><code>https://example.com</code></td><td>기준</td><td>비교 기준 URL</td></tr>
+              <tr class="origin-quiz-row" data-origin-question><td><code>https://example.com/users</code></td><td><button class="origin-reveal" type="button" aria-expanded="false" aria-controls="origin-verdict-1 origin-reason-1" aria-label="https://example.com/users 정답 보기"><span data-origin-mask>정답 보기</span><span id="origin-verdict-1" data-origin-answer hidden>같음</span></button></td><td><span class="origin-answer-mask" data-origin-mask aria-hidden="true">?</span><span id="origin-reason-1" data-origin-answer hidden>경로만 다름</span></td></tr>
+              <tr class="origin-quiz-row" data-origin-question><td><code>https://example.com/orders</code></td><td><button class="origin-reveal" type="button" aria-expanded="false" aria-controls="origin-verdict-2 origin-reason-2" aria-label="https://example.com/orders 정답 보기"><span data-origin-mask>정답 보기</span><span id="origin-verdict-2" data-origin-answer hidden>같음</span></button></td><td><span class="origin-answer-mask" data-origin-mask aria-hidden="true">?</span><span id="origin-reason-2" data-origin-answer hidden>경로만 다름</span></td></tr>
+              <tr class="origin-quiz-row" data-origin-question><td><code>https://api.example.com</code></td><td><button class="origin-reveal" type="button" aria-expanded="false" aria-controls="origin-verdict-3 origin-reason-3" aria-label="https://api.example.com 정답 보기"><span data-origin-mask>정답 보기</span><span id="origin-verdict-3" data-origin-answer hidden>다름</span></button></td><td><span class="origin-answer-mask" data-origin-mask aria-hidden="true">?</span><span id="origin-reason-3" data-origin-answer hidden>Host 다름 · 서브도메인</span></td></tr>
+              <tr class="origin-quiz-row" data-origin-question><td><code>http://example.com</code></td><td><button class="origin-reveal" type="button" aria-expanded="false" aria-controls="origin-verdict-4 origin-reason-4" aria-label="http://example.com 정답 보기"><span data-origin-mask>정답 보기</span><span id="origin-verdict-4" data-origin-answer hidden>다름</span></button></td><td><span class="origin-answer-mask" data-origin-mask aria-hidden="true">?</span><span id="origin-reason-4" data-origin-answer hidden>Scheme 다름 · 프로토콜</span></td></tr>
+              <tr class="origin-quiz-row" data-origin-question><td><code>https://example.com:8080</code></td><td><button class="origin-reveal" type="button" aria-expanded="false" aria-controls="origin-verdict-5 origin-reason-5" aria-label="https://example.com:8080 정답 보기"><span data-origin-mask>정답 보기</span><span id="origin-verdict-5" data-origin-answer hidden>다름</span></button></td><td><span class="origin-answer-mask" data-origin-mask aria-hidden="true">?</span><span id="origin-reason-5" data-origin-answer hidden>Port 다름 · 포트</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="origin-meaning"><p><strong>접근 범위 · Scope</strong><span>같은 Origin의 페이지는 일반적으로<br>같은 IndexedDB에 접근합니다.</span></p><p><strong>데이터 수명 · Lifetime</strong><span>얼마나 오래 남는지는 저장 방식과<br>브라우저의 삭제 정책에 따라 다릅니다.</span></p></div>
+        <aside class="speaker-notes">진행: 기준 첫 행만 공개하고, 나머지 다섯 행의 판정과 이유는 가립니다. 청중의 답을 들은 뒤 해당 행을 클릭하면 둘을 함께 공개합니다. 다시 누르면 가리고 장표를 나갔다 돌아오면 모두 가려집니다. Tab으로 정답 보기 버튼에 이동한 뒤 Enter 또는 Space로도 조작할 수 있습니다. 인쇄에는 모든 정답을 표시합니다. Origin은 URL의 scheme·host·port 조합입니다. 여기서 Host는 example.com 같은 호스트 이름을 뜻합니다. 경로는 포함하지 않으므로 /users와 /orders는 같은 출처입니다. 서브도메인·프로토콜·포트 중 하나라도 달라지면 다른 출처입니다. HTTPS의 기본 포트는 443이고 표의 8080은 다릅니다. 일반적인 같은 브라우저 프로필의 최상위 페이지를 기준으로 IndexedDB 접근 범위를 설명합니다. 서드파티 임베드의 저장소 분할 같은 별도 조건은 본문의 범위 밖입니다. 핵심은 접근 범위와 수명을 구분하는 것입니다. Origin은 데이터가 얼마나 오래 남는지를 뜻하지 않습니다. 다음 장의 localStorage와 sessionStorage에서 수명 차이를 설명합니다. sessionStorage에는 origin 외에 탭별 구분도 있습니다. 2026-11-22 MDN 원문 확인. 출처: https://developer.mozilla.org/en-US/docs/Glossary/Origin / https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Same-origin_policy</aside>
+      </section>
+
+      <section class="slide section3 db-deep" data-title="LocalStorage" data-section="3. 기존 브라우저 DB와 비교" data-time="08:50">
+        <div class="copy"><h2>LocalStorage</h2><p class="lead">브라우저에 기본 포함 · <code>window.localStorage</code></p></div>
+        <div class="db-deep-grid">
+          <div class="db-block db-mechanism"><h3><span class="db-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1 1-3Z"/><circle cx="12" cy="12" r="3"/></svg></span>동작 원리</h3><ul><li><strong>키-값 저장소</strong>입니다. 같은 출처(<code>Origin</code>)의 페이지가 값을 함께 사용합니다.</li><li>문자열만 저장합니다. 객체·배열은 <strong>JSON 문자열</strong>로 바꿔 넣고, 읽을 때 복원합니다.</li><li><strong>동기(Sync)</strong>로 실행돼 화면 쪽 코드가 기다립니다. <code>Worker</code>에서는 쓸 수 없습니다.</li></ul></div>
+          <div class="db-block db-history"><h3><span class="db-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>히스토리</h3><ul><li>쿠키는 용량이 작고, 웹 요청에 함께 실려 전송됩니다.</li><li>웹사이트 안에 더 많은 데이터를 남기려고 <code>Web Storage</code>가 도입됐습니다.</li></ul></div>
+          <div class="db-block db-pros"><h3><span class="db-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></span>좋은 점</h3><ul><li>설치 없이 <strong>간단한 API</strong>로 읽고 씁니다.</li><li>새로고침·브라우저 재시작에도 데이터가 남습니다.</li></ul></div>
+          <div class="db-block db-cons"><h3><span class="db-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m10.3 4-8 14a1.8 1.8 0 0 0 1.6 2.7h16.2a1.8 1.8 0 0 0 1.6-2.7l-8-14a1.9 1.9 0 0 0-3.4 0Z"/><path d="M12 9v4m0 3v.1"/></svg></span>주의할 점</h3><ul><li><strong>약 5 MiB</strong>로 작고, 조건 검색·집계 기능이 없습니다.</li><li>큰 값은 화면을 느리게 합니다. 악성 코드가 실행되면 저장한 값도 노출될 수 있습니다.</li></ul></div>
+        </div>
+        <aside class="speaker-notes">제공·동작·배경·장단점을 구분합니다. window.localStorage는 설치 없이 사용하는 브라우저 내장 API입니다. API의 키와 값이 UTF-16 문자열이라는 뜻이며 디스크의 물리 인코딩을 보장하는 설명은 아닙니다. 객체나 배열은 JSON 같은 형식으로 직렬화해야 하며 JSON이 유일한 방법은 아닙니다. origin은 scheme·host·port 조합입니다. 메인 스레드의 동기 API이므로 데이터 크기와 작업량에 따라 UI 응답에 영향을 주고 Worker에서는 사용할 수 없습니다. 쿠키의 약 4 KiB는 보통 개별 쿠키 기준이며 전체 브라우저 저장 용량이 아닙니다. 모든 HTTP 요청이 아니라 도메인·경로·SameSite 등 전송 조건에 맞는 요청에 실립니다. 쿠키가 과거의 유일한 저장 수단이었다고 단정하지 않습니다. localStorage의 약 5 MiB는 sessionStorage를 포함한 Web Storage 합산 10 MiB와 구분합니다. 사용자 삭제·저장 정책·시크릿 모드에서는 유지가 달라질 수 있습니다. XSS 시 저장 데이터를 JS로 읽을 수 있다는 제약은 이 API가 XSS를 직접 만든다는 뜻도, 다른 브라우저 저장소는 안전하다는 뜻도 아닙니다. 2026-11-22 확인. 출처: https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage / https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API / https://html.spec.whatwg.org/multipage/webstorage.html / https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies / https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria / https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html</aside>
+      </section>
+
+      <section class="slide section3 db-deep" data-title="SessionStorage" data-section="3. 기존 브라우저 DB와 비교" data-time="09:10">
+        <div class="copy"><h2>SessionStorage</h2><p class="lead">탭마다 따로 쓰는 저장 공간 · <code>window.sessionStorage</code></p></div>
+        <div class="db-deep-grid">
+          <div class="db-block db-mechanism"><h3><span class="db-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1 1-3Z"/><circle cx="12" cy="12" r="3"/></svg></span>동작 원리</h3><ul><li>같은 출처(<code>Origin</code>)라도 <strong>탭마다 따로 저장</strong>합니다. 다른 탭의 값과 섞이지 않습니다.</li><li><strong>새로고침에는 유지</strong>되고, 현재 탭의 사용이 끝나면 정리됩니다.</li><li>문자열만 저장하는 <strong>동기(Sync) API</strong>입니다. <code>Worker</code>에서는 쓸 수 없습니다.</li></ul></div>
+          <div class="db-block db-history"><h3><span class="db-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>히스토리</h3><ul><li>같은 사이트를 여러 탭에서 열면, 각 탭에서 진행하는 일이 다를 수 있습니다.</li><li>입력 내용과 작업 상태를 <strong>탭별로 분리</strong>하려고 만들어졌습니다.</li></ul></div>
+          <div class="db-block db-pros"><h3><span class="db-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></span>좋은 점</h3><ul><li>작성 중인 <strong>초안·입력 내용</strong>을 탭마다 보관합니다.</li><li>실수로 새로고침해도 작업을 이어가기 좋습니다.</li></ul></div>
+          <div class="db-block db-cons"><h3><span class="db-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m10.3 4-8 14a1.8 1.8 0 0 0 1.6 2.7h16.2a1.8 1.8 0 0 0 1.6-2.7l-8-14a1.9 1.9 0 0 0-3.4 0Z"/><path d="M12 9v4m0 3v.1"/></svg></span>주의할 점</h3><ul><li><strong>약 5 MiB</strong>로 작고, 조건 검색·집계 기능이 없습니다.</li><li><strong>탭 간 공유·장기 보관</strong> 용도에는 맞지 않습니다.</li></ul></div>
+        </div>
+        <aside class="speaker-notes">sessionStorage는 origin과 최상위 탭을 기준으로 나뉘는 Web Storage입니다. HTML 명세는 쿠키로 구분하기 어려운 여러 창의 독립적인 작업 상태를 설계 배경으로 설명합니다. localStorage와 같은 문자열·동기 API이며 Worker에서 사용할 수 없습니다. 일반적으로 새로고침과 페이지 세션 복원에도 남습니다. 페이지 세션 종료 시 정리되지만 브라우저의 탭·세션 복원은 데이터를 되살릴 수 있으므로 탭을 닫는 즉시 영구 삭제되는 보안 기능으로 설명하지 않습니다. opener가 있는 새 탭은 초기 복사본을 받을 수 있지만 이후 변경은 별개입니다. 로그인의 서버 세션을 저장하는 전용 API라는 뜻이 아닙니다. 저장 한도와 JS에서 접근 가능한 데이터의 XSS 노출 가능성은 Web Storage의 공통 제약입니다. 뒤의 ENGINE에서 초안 테이블을 sessionStorage에 두는 선택으로 연결합니다. 2026-11-22 확인. 출처: https://developer.mozilla.org/en-US/docs/Web/API/Window/sessionStorage / https://html.spec.whatwg.org/multipage/webstorage.html / https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API / https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria</aside>
+      </section>
+
+      <section class="slide section3 db-deep" data-title="IndexedDB" data-section="3. 기존 브라우저 DB와 비교" data-time="09:30">
+        <div class="copy"><h2>IndexedDB</h2><p class="lead">객체·파일을 담는 브라우저 저장소 · <code>window.indexedDB</code></p></div>
+        <div class="db-deep-grid">
+          <div class="db-block db-mechanism"><h3><span class="db-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1 1-3Z"/><circle cx="12" cy="12" r="3"/></svg></span>동작 원리</h3><ul><li>객체 저장소(<code>Object Store</code>)에 넣고, 여러 읽기·쓰기를 <strong>작업 묶음(트랜잭션)</strong>으로 처리합니다.</li><li><strong>객체·날짜·파일</strong>을 문자열로 바꾸지 않고 복사해 저장합니다.</li><li>찾기용 목록(인덱스)으로 범위를 좁힙니다. 요청이 끝나면 <strong>결과 알림(이벤트)</strong>을 받습니다.</li></ul></div>
+          <div class="db-block db-history"><h3><span class="db-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>히스토리</h3><ul><li>파일·객체처럼 큰 데이터를 담고, 필요한 값만 찾아 쓰는 웹 표준으로 등장했습니다.</li><li><strong>2015년</strong> 웹 표준으로 채택됐습니다.</li></ul></div>
+          <div class="db-block db-pros"><h3><span class="db-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></span>좋은 점</h3><ul><li><strong>큰 객체와 파일</strong>을 문자열 변환 없이 저장합니다.</li><li>저장 요청 후 다른 코드를 계속 실행하는 <strong>비동기 API</strong>입니다. <code>Worker</code>에서도 씁니다.</li></ul></div>
+          <div class="db-block db-cons"><h3><span class="db-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m10.3 4-8 14a1.8 1.8 0 0 0 1.6 2.7h16.2a1.8 1.8 0 0 0 1.6-2.7l-8-14a1.9 1.9 0 0 0-3.4 0Z"/><path d="M12 9v4m0 3v.1"/></svg></span>주의할 점</h3><ul><li>결과 알림을 다루는 코드가 길어집니다. <code>Dexie.js</code>·<code>idb</code>로 사용을 간소화할 수 있습니다.</li><li><code>JOIN</code>·<code>GROUP BY</code> 같은 SQL이 없어 앱 코드로 처리합니다.</li></ul></div>
+        </div>
+        <aside class="speaker-notes">IndexedDB는 저수준의 비동기 객체 저장 API입니다. window.indexedDB와 WorkerGlobalScope.indexedDB를 제공하며 object store의 작업을 트랜잭션으로 묶습니다. structured clone이 지원하는 일반 객체·배열·Date·Blob·File·ArrayBuffer 등을 저장하지만 함수·DOM 노드나 모든 객체의 프로토타입을 그대로 저장한다는 뜻은 아닙니다. 인덱스와 IDBKeyRange로 조회 범위를 좁히고 커서로 순회합니다. 스키마 변경은 버전을 올리고 upgradeneeded에서 처리합니다. 비동기 API라고 해서 직렬화·결과 처리 등 앱의 모든 작업 비용이 사라지는 것은 아닙니다. 내부의 LevelDB·SQLite 같은 하부 엔진 이름은 웹 API 표준이 보장하는 항목이 아니므로 브라우저별 영구 대응표로 제시하지 않습니다. 2015년 1월 8일 W3C Recommendation을 확인했습니다. 3.0은 2026-10-30 Working Draft이며 정식 권고안이라고 소개하지 않습니다. Dexie와 idb는 요청 API를 간소화하는 예이며 네이티브 IndexedDB에 SQL 언어가 생긴다는 뜻은 아닙니다. 저장 용량은 origin 쿼터·삭제 정책을 따릅니다. 2026-11-22 확인. 출처: https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API / https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Structured_clone_algorithm / https://www.w3.org/TR/2015/REC-IndexedDB-20150108/ / https://www.w3.org/TR/IndexedDB-3/ / https://github.com/jakearchibald/idb / https://dexie.org/docs/</aside>
+      </section>
+
+      <section class="slide section3 db-deep" data-title="WebSQL" data-section="3. 기존 브라우저 DB와 비교" data-time="09:50">
+        <div class="copy"><h2>WebSQL</h2><p class="lead">예전 브라우저의 SQL 저장 기능 · <code>openDatabase()</code></p></div>
+        <div class="db-deep-grid">
+          <div class="db-block db-mechanism"><h3><span class="db-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1 1-3Z"/><circle cx="12" cy="12" r="3"/></svg></span>동작 원리</h3><ul><li>브라우저에 내장된 <code>SQLite</code>에 SQL 문장을 보냈습니다.</li><li>쿼리를 작업 묶음에 넣고, 끝나면 호출하는 <strong>콜백</strong>으로 결과를 받았습니다.</li><li>SQL 문법은 <code>SQLite 3.6.19</code>를 기준으로 정해져 있었습니다.</li></ul></div>
+          <div class="db-block db-history"><h3><span class="db-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>히스토리</h3><ul><li>2009년 제안됐지만, 독립 구현이 부족해 <strong>2010년 표준화가 중단</strong>됐습니다.</li><li><code>WebKit</code>은 2019년, <code>Chromium</code>은 119부터 기본 지원을 끝냈습니다. 임시 연장은 123까지였습니다.</li></ul></div>
+          <div class="db-block db-pros"><h3><span class="db-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></span>좋은 점</h3><ul><li>라이브러리 설치 없이 익숙한 <strong>SQL과 트랜잭션</strong>을 쓸 수 있었습니다.</li></ul></div>
+          <div class="db-block db-cons"><h3><span class="db-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m10.3 4-8 14a1.8 1.8 0 0 0 1.6 2.7h16.2a1.8 1.8 0 0 0 1.6-2.7l-8-14a1.9 1.9 0 0 0-3.4 0Z"/><path d="M12 9v4m0 3v.1"/></svg></span>주의할 점</h3><ul><li>브라우저별 지원이 달랐고, 구버전 문법을 유지하며 보안 문제를 고치기 어려웠습니다.</li><li>현재 주요 브라우저에서 <strong>지원이 종료</strong>됐습니다.</li></ul></div>
+        </div>
+        <aside class="speaker-notes">WebSQL은 SQLite 엔진을 브라우저가 내장하고 JS API로 노출하던 기능입니다. openDatabase·transaction·executeSql의 비동기 콜백 경로를 설명합니다. SQLite가 웹 표준이 되었다는 뜻은 아닙니다. 2009년 제안됐고 2010-11-18 W3C Note에서 작업 중단을 선언했습니다. W3C가 밝힌 핵심 이유는 구현들이 같은 SQLite 백엔드를 사용해 독립 구현이 부족했다는 점입니다. 명세의 SQL 정의는 SQLite 3.6.19의 방언에 의존했습니다. 특정 회사의 반대만을 단독 원인으로 단정하지 않습니다. Firefox는 구현하지 않았고 WebKit은 2019년에 제거했습니다. Chromium은 119부터 모든 컨텍스트에서 기본 사용을 막았고 deprecation trial·기업 정책에 의한 연장은 123까지 있었습니다. 119와 124를 하나의 제거 버전으로 섞지 않습니다. 과거 지원 환경의 API·장점을 설명하는 장표이며 새 구현을 권하는 실행 예제가 아닙니다. 구버전 명세의 동작 고정과 브라우저 보안·안정성 패치의 충돌은 Chrome 공식 문서의 제거 이유입니다. 2026-11-22 확인. 출처: https://www.w3.org/TR/webdatabase/ / https://developer.chrome.com/blog/deprecating-web-sql</aside>
+      </section>
+
+      <section class="slide section3 db-deep" data-title="SQLite WASM" data-section="3. 기존 브라우저 DB와 비교" data-time="10:10">
+        <div class="copy"><h2>SQLite WASM</h2><p class="lead">앱에 포함해 배포하는 SQL 엔진 · <code>.js</code> + <code>.wasm</code></p></div>
+        <div class="db-deep-grid">
+          <div class="db-block db-mechanism"><h3><span class="db-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1 1-3Z"/><circle cx="12" cy="12" r="3"/></svg></span>동작 원리</h3><ul><li><strong>실행:</strong> C로 만든 SQLite를 <code>WASM</code>으로 바꿔 브라우저에서 실행합니다.</li><li><strong>저장:</strong> 파일 연결 계층(<code>VFS</code>)을 통해 사이트 전용 파일 공간(<code>OPFS</code>)에 저장합니다.</li><li><strong>작업 위치:</strong> 화면과 분리된 <code>Worker</code>에서 실행하고 메시지를 주고받습니다.</li></ul></div>
+          <div class="db-block db-history"><h3><span class="db-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>히스토리</h3><ul><li>페이지를 닫아도 DB가 남도록, 브라우저 파일에 저장하려는 시도에서 발전했습니다.</li><li>공식 WASM 지원은 <strong>2022년</strong>, 헤더 없는 방식인 <code>opfs-sahpool</code>은 <strong>2023년</strong>에 나왔습니다.</li></ul></div>
+          <div class="db-block db-pros"><h3><span class="db-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></span>좋은 점</h3><ul><li>익숙한 <strong>SQL과 SQLite 파일·도구</strong>를 활용합니다.</li><li>브라우저 업데이트를 기다리지 않고 앱이 <strong>엔진 버전을 선택</strong>합니다.</li></ul></div>
+          <div class="db-block db-cons"><h3><span class="db-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m10.3 4-8 14a1.8 1.8 0 0 0 1.6 2.7h16.2a1.8 1.8 0 0 0 1.6-2.7l-8-14a1.9 1.9 0 0 0-3.4 0Z"/><path d="M12 9v4m0 3v.1"/></svg></span>주의할 점</h3><ul><li>파일 다운로드·초기화 시간과 <strong>배포 설정 비용</strong>이 추가됩니다.</li><li>저장 방식에 따라 <code>COOP/COEP</code> 설정이나 <strong>여러 탭의 접근 조정</strong>이 필요합니다.</li></ul></div>
+        </div>
+        <aside class="speaker-notes">SQLite WASM은 브라우저 내장 API가 아니라 앱이 배포하는 SQLite의 C 엔진·WASM·JS 바인딩입니다. 직접 컴파일해야만 한다는 뜻은 아니며 미리 빌드된 패키지를 사용할 수 있습니다. VFS는 SQLite 파일 입출력을 호스트 저장 API로 연결하는 계층입니다. OPFS 경로에서 FileSystemSyncAccessHandle의 동기 I/O는 Worker 안에서만 사용하고 메인과 메시지로 통신합니다. WASM이 곧 메인 스레드를 쓰지 않는다는 뜻이나 항상 OPFS·Worker만 사용할 수 있다는 뜻은 아닙니다. 메모리·kvvfs 등 다른 경로도 있습니다. Worker의 API가 반드시 특정 Promise 래퍼라는 뜻은 아닙니다. 초기 sql.js는 메모리 DB와 파일 가져오기·내보내기를 제공했고 absurd-sql 같은 IndexedDB 백엔드 실험도 있었습니다. 공식 SQLite 3.40.0은 2022-11-16 WASM 지원을 추가했고 SAHPool은 3.43에 도입됐습니다. JOIN·인덱스·트랜잭션과 파일·도구 생태계를 활용하며 버전과 빌드는 앱이 고릅니다. 모든 서버 DB의 SQL을 완벽하게 지원한다거나 FTS5 등 확장이 모든 빌드에 들어간다고 단정하지 않습니다. 파일 내보내기는 백업·교환에 활용할 수 있지만 원격 동기화가 자동으로 생기는 것은 아닙니다. opfs·opfs-wl은 COOP/COEP를 요구하고 opfs-sahpool은 헤더가 필요 없으나 멀티탭에는 앱 조정이 필요합니다. VFS 구성과 쿼리·기기별 측정 없이 IndexedDB보다 항상 빠르다고 주장하지 않으며 WASM 파일 크기도 한 수치로 고정하지 않습니다. 브라우저 저장 쿼터와 삭제 정책은 그대로 적용됩니다. 2026-11-22 확인. 출처: https://sqlite.org/releaselog/3_40_0.html / https://sqlite.org/wasm/doc/trunk/persistence.md / https://sqlite.org/features.html / https://developer.mozilla.org/en-US/docs/Web/API/FileSystemSyncAccessHandle / https://github.com/sql-js/sql.js / https://developer.chrome.com/blog/deprecating-web-sql</aside>
+      </section>
+
+      <section class="slide section3 wash statement center sqlite-transition" data-title="GlueSQL.js도 이 방식에 가깝습니다" data-section="3. 기존 브라우저 DB와 비교" data-time="10:40">
+        <h2 class="statement-text">GlueSQL.js도<br>이 방식에 가깝습니다</h2>
+        <p class="lead">이제 GlueSQL.js를 쓸 만한<br>다른 장점을 살펴보겠습니다.</p>
+        <aside class="speaker-notes">오늘 말하려는 GlueSQL.js는 방금 본 SQLite WASM과 가까운 방식입니다. 둘 다 앱이 SQL 엔진을 WASM으로 배포해 브라우저에서 실행하고, OPFS 영속 저장 경로에서는 Worker를 사용합니다. GlueSQL.js가 SQLite 위의 래퍼이거나 SQLite와 같은 SQL 방언·파일 형식을 쓴다는 뜻은 아닙니다. GlueSQL.js의 OPFS 경로는 GlueSQL과 redb를 사용합니다. 이제 GlueSQL.js를 쓸 만한 다른 장점을 살펴보겠습니다. 다음 장부터 Multi-Storage, Shared OPFS, Pluggable Storage의 세 장점을 설명합니다. 출처: https://sqlite.org/wasm/doc/trunk/persistence.md / https://github.com/gluesql/gluesql-js/blob/main/README.md</aside>
+      </section>
+
+      <section class="slide section3 glue-strength gs-model" data-title="Multi-Model · 정형 데이터와 스키마 없는 데이터" data-section="3. 기존 브라우저 DB와 비교" data-time="10:50">
+  <div class="copy"><div class="gs-title-line"><h2>Multi-Model</h2><span class="recommend-bubble gs-advantage-bubble">장점 1</span></div><p class="lead">스키마 없는 JSON도 정형 테이블과 SQL로 바로 합칩니다.</p></div>
+  <div class="gs-storage-grid gs-model-grid">
+    <div class="gs-storage-card"><h3>정형 데이터 <small>Task</small></h3><code>id INTEGER, task TEXT</code><p>id와 할 일의 타입을 정합니다.</p><div class="gs-model-row"><span>1</span><span>발표 준비</span></div></div>
+    <div class="gs-storage-card"><h3>스키마 없는 데이터 <small>Meta</small></h3><code>CREATE TABLE Meta;</code><p>컬럼 정의 없이 JSON 객체를 넣습니다.</p><pre class="gs-model-json"><code>{"id": 1, "note": "데모 메모"}</code></pre></div>
+  </div>
+  <div class="gs-join"><div><h3>데이터 모양이 달라도 JOIN</h3><p>정형 테이블과 JSON 문서를<br>하나의 SQL로 조회합니다.</p></div><pre class="code-panel"><code>SELECT Task.task, Meta.note
+FROM Task JOIN Meta
+ON Task.id = Meta.id;</code></pre></div>
+  <p class="gs-message">매번 스키마를 고치거나, 앱에서 JSON을 따로 파싱해 합치지 않아도 됩니다.</p>
+  <aside class="speaker-notes">첫 번째 사용 장점은 Multi-Model입니다. 정형 Task 테이블에는 id INTEGER와 task TEXT를 정의하고 (1, '발표 준비')를 넣습니다. Meta는 컬럼 정의 없이 생성한 스키마리스 테이블이며 JSON 객체 {"id":1,"note":"데모 메모"}를 행으로 넣습니다. SELECT Task.task, Meta.note FROM Task JOIN Meta ON Task.id = Meta.id;로 함께 조회하면 발표 준비와 데모 메모가 한 행으로 나옵니다. 화면 코드는 테이블 생성과 입력이 끝난 뒤의 조회 부분입니다. 로컬 GlueSQL.js Node 엔진에서 생성·입력·JOIN을 실행해 결과를 확인했습니다. 확인한 로컬 엔진에서는 정형·스키마리스 혼합 JOIN의 SELECT *와 별칭 참조에 제약이 있어 테이블 이름과 컬럼을 명시했습니다. 무작위 바이너리 등 모든 데이터 형식을 그대로 SQL로 읽는다는 뜻은 아닙니다. 출처: https://gluesql.org/docs/ / https://gluesql.org/docs/dev/sql-syntax/statements/querying/schemaless/ / gluesql-js tests/payload.rs</aside>
+</section>
+
+      <section class="slide section3 glue-strength gs-multi" data-title="Multi-Storage · 테이블마다 저장소 선택" data-section="3. 기존 브라우저 DB와 비교" data-time="11:25">
+  <div class="copy"><div class="gs-title-line"><h2>Multi-Storage</h2><span class="recommend-bubble gs-advantage-bubble">장점 2</span></div><p class="lead">저장소 3곳을 수명에 맞춰 나누고, 조회는 SQL 하나로 통합합니다.</p></div>
+  <div class="gs-storage-grid">
+    <div class="gs-storage-card"><h3>임시 캐시 <small>Cache</small></h3><code>ENGINE = memory</code><p>새로고침하면 사라짐</p></div>
+    <div class="gs-storage-card"><h3>사용자 설정 <small>Pref</small></h3><code>ENGINE = localStorage</code><p>재방문에도 유지</p></div>
+    <div class="gs-storage-card"><h3>작성 중인 초안 <small>Draft</small></h3><code>ENGINE = sessionStorage</code><p>현재 탭 세션 동안 유지</p></div>
+  </div>
+  <div class="gs-join"><div><h3>저장소가 달라도 JOIN</h3><p>데이터를 합치는 로직을<br>하나의 SQL로 표현합니다.</p></div><pre class="code-panel"><code>SELECT * FROM Cache
+JOIN Pref ON Cache.id = Pref.id
+JOIN Draft ON Cache.id = Draft.id;</code></pre></div>
+  <p class="gs-message"><code>localStorage</code>와 <code>sessionStorage</code>를 따로 꺼내 JS로 합칠 필요가 없습니다.</p>
+  <aside class="speaker-notes">두 번째 장점은 Multi-Storage입니다. 기본 브라우저 엔트리 포인트 gluesql은 CompositeStorage에 memory·localStorage·sessionStorage를 등록합니다. CREATE TABLE의 ENGINE 절로 각 테이블의 저장소를 고르며, 같은 연결의 서로 다른 저장소 테이블도 SQL JOIN으로 함께 조회합니다. 예를 들어 CREATE TABLE Pref (id INTEGER, theme TEXT) ENGINE = localStorage;로 설정 테이블을 만듭니다. 화면의 JOIN은 세 테이블에 id가 있고 미리 생성됐다는 조건의 부분 코드입니다. 여러 저장소를 선택할 수 있다는 주장과 실행 중 임의의 JS 저장소를 등록할 수 있다는 주장은 다릅니다. OPFS 엔트리 포인트는 이 혼합 범위에 포함하지 않습니다. Web Storage의 용량·동기 I/O·삭제 및 세션 복원 조건은 유지됩니다. SQLite에도 kvvfs와 ATTACH가 있으므로 혼합 JOIN이 GlueSQL에만 가능한 독점 기능이라고 말하지 않습니다. 장점은 테이블 선언에서 목적과 수명을 고르고 같은 SQL로 조회하는 개발 방식입니다. 실제 생성 및 JOIN은 뒤의 딥다이브에서 보여줍니다. 출처: https://github.com/gluesql/gluesql-js/blob/main/README.md / https://github.com/gluesql/gluesql-js/blob/main/src/wasm.rs / https://sqlite.org/wasm/doc/trunk/kvvfs.md / https://sqlite.org/lang_attach.html</aside>
+</section>
+
+      <section class="slide section3 glue-strength gs-shared-cards" data-title="Shared OPFS · 멀티탭 공유와 자동 Failover" data-section="3. 기존 브라우저 DB와 비교" data-time="12:20">
+  <div class="copy"><div class="gs-title-line"><h2>Shared OPFS</h2><span class="recommend-bubble gs-advantage-bubble">장점 3</span></div><p class="lead">COOP/COEP 헤더 설정 없이 여러 탭이 하나의 DB를 공유합니다.</p></div>
+  <div class="gs-storage-grid">
+    <div class="gs-storage-card"><h3>같은 DB로 연결</h3><code>namespace: 'my-app'</code><p>여러 탭에서<br>같은 이름으로 연결합니다.</p></div>
+    <div class="gs-storage-card"><h3>같은 query() 사용</h3><code>await db.query(sql)</code><p>다른 탭이 쓴 데이터도<br>다시 조회해 읽습니다.</p></div>
+    <div class="gs-storage-card"><h3>자동 Failover</h3><code>리더 종료 → 역할 인계</code><p>남은 탭이 이어받아<br>다음 요청을 처리합니다.</p></div>
+  </div>
+  <div class="gs-join"><div><h3>import 경로만 선택</h3><p>COOP/COEP 헤더<br>추가 설정 없이 시작합니다.</p></div><pre class="code-panel"><code>import { gluesql } from 'gluesql/opfs/shared';
+const db = gluesql({ namespace: 'my-app' });
+await db.query('SELECT 1 AS one;');</code></pre></div>
+  <p class="gs-message">직접 고민해야 했던 멀티탭 조정을 패키지에 맡기고, 앱은 <code>query()</code>만 씁니다.</p>
+  <aside class="speaker-notes">세 번째 사용 장점은 Shared OPFS입니다. gluesql/opfs/shared를 import하고 같은 origin과 namespace로 연결하면 각 탭에서 같은 query()를 사용합니다. 대표 선출·쿼리 전달·리더 종료 후 역할 인계를 패키지가 제공합니다. 이 장은 29~30번과 같은 카드·예시 구성으로 사용 편의성을 보여줍니다. 동작 원리와 데모는 44~48번 딥다이브에서 다룹니다. COOP/COEP 응답 헤더는 불필요하지만 HTTPS/localhost와 같은 origin의 Worker·WASM 제공 조건은 유지됩니다. 실험적 기능이며 리더 종료 시 처리 중 쓰기는 반영 여부가 불확실할 수 있고, 역할 인계가 처리 중이던 모든 요청의 성공이나 쓰기의 정확히 한 번 실행을 보장하지 않습니다. leader lost 시 쓰기를 무조건 재시도하지 않으며 UI는 재조회해야 갱신됩니다. 서로 다른 사용자나 브라우저 간 원격 동기화 기능과 구분합니다. SQLite도 멀티탭과 헤더 없는 구성이 가능하고 VFS별 조건이 다르며, 제3자 래퍼 전체에 대한 독점성 주장은 하지 않습니다. 출처: https://github.com/gluesql/gluesql-js/blob/main/README.md / https://github.com/gluesql/gluesql-js/blob/main/gluesql.opfs.shared.js / https://sqlite.org/wasm/doc/trunk/persistence.md</aside>
+</section>
+
+      <section class="slide dark section-cover dd-intro dd-checkpoint" data-title="4. 딥다이브" data-section="4. 딥다이브" data-time="13:00">
+        <div>
+          <h2>딥다이브</h2>
+          <ul class="dd-intro-questions" aria-label="딥다이브 질문 진행 상황">
+            <li class="is-current" aria-current="step"><span aria-label="현재 질문 · 4-1">4-1</span><p>문자열만 저장하는 <code>localStorage</code>에서<br> 테이블은 어떻게 만들까요?</p></li>
+            <li class="is-upcoming"><span aria-label="다음 질문 · 4-2">4-2</span><p><code>IndexedDB</code>를 빼고 <code>OPFS</code>를 넣자,<br> SQL 엔진은 어떻게 바뀌었을까요?</p></li>
+            <li class="is-upcoming"><span aria-label="다음 질문 · 4-3">4-3</span><p>여러 탭이 같은 <code>OPFS</code> 파일을<br> 동시에 쓰려고 하면 어떻게 될까요?</p></li>
+          </ul>
+        </div>
+        <span class="section-number" aria-hidden="true">04</span>
+        <aside class="speaker-notes">앞에서는 GlueSQL.js로 뭘 할 수 있는지 보여드렸어요. 이제 그 기능을 만들면서 마주친 질문 세 가지를 볼게요. 문자열만 저장하는 localStorage에서 테이블은 어떻게 만들까요? IndexedDB를 빼고 OPFS를 넣자, SQL 엔진은 어떻게 바뀌었을까요? 여러 탭이 같은 OPFS 파일을 동시에 쓰려고 하면 어떻게 될까요? 먼저 CREATE TABLE부터 따라가 보겠습니다.</aside>
+      </section>
+
+      <section class="slide deep-dive" data-title="Key-Value 저장소에서 어떻게 CREATE TABLE을 할까?" data-section="4-1. 저장소 추상화" data-time="13:25">
+        <p class="eyebrow dd-chapter"><span class="dd-question-number">Q1</span><span>localStorage에서 테이블은 어떻게 만들까?</span></p>
+        <h2>Key-Value 저장소에서<br>어떻게 <code class="hl">CREATE TABLE</code>을 할까요?</h2>
+        <div class="compare dd-question">
+          <div><h3>localStorage</h3><pre class="code-panel muted"><code>localStorage.setItem(key, value)</code></pre></div>
+          <div class="compare-arrow">?</div>
+          <div><h3>GlueSQL.js</h3><pre class="code-panel"><code>CREATE TABLE Users (id INTEGER)
+ENGINE = localStorage;</code></pre></div>
+        </div>
+        <aside class="speaker-notes">브라우저가 제공하는 것은 문자열을 넣고 꺼내는 API입니다. 같은 저장소 위에서 스키마를 만들고 조회하는 로직은 GlueSQL이 맡습니다.</aside>
+      </section>
+
+      <section class="slide deep-dive dd-storage-roles" data-title="SQL 엔진과 저장소의 역할" data-section="4-1. 저장소 추상화" data-time="13:50">
+        <p class="eyebrow dd-chapter"><span class="dd-question-number">Q1</span><span>localStorage에서 테이블은 어떻게 만들까?</span></p>
+        <h2>SQL 실행과 데이터 저장은<br>역할을 나눕니다</h2>
+        <ol class="dd-storage-steps" aria-label="Core에서 저장소로 이어지는 세 역할">
+          <li><span class="dd-step-label"><b>1</b> Core</span><h3>SQL 문장을<br>해석하고 실행</h3><p>GlueSQL Core</p></li>
+          <li><span class="dd-step-label"><b>2</b> 저장 규칙</span><h3>읽기·쓰기 약속</h3><p>“테이블 저장해 줘”<br>“행 가져와 줘”</p><small>읽기 <code>Store</code> · 쓰기 <code>StoreMut</code></small></li>
+          <li><span class="dd-step-label"><b>3</b> 실제 저장소</span><h3>각자의 방식으로<br>읽고 쓰기</h3><p>Memory · localStorage<br>sessionStorage · OPFS</p></li>
+        </ol>
+        <p class="dd-storage-takeaway">Core는 저장 위치를 몰라도, <strong>같은 약속으로 저장을 요청</strong>합니다.</p>
+        <aside class="speaker-notes">Core는 데이터가 localStorage에 저장되는지 모릅니다. 그냥 중간의 '저장해 줘'라는 약속만 호출하면 각 저장소가 자기 방식대로 저장합니다. 1번은 SQL 해석과 실행, 2번은 읽기·쓰기 약속, 3번은 실제 저장소입니다. 다음 장에서도 같은 번호와 색을 써서 CREATE TABLE을 따라갑니다. 구현 참고: 이 약속은 Rust의 Store·StoreMut trait이며 fetch_schema·scan_data가 읽기, insert_schema가 쓰기의 예입니다. 기본 브라우저 엔트리 포인트는 memory와 localStorage, sessionStorage를 연결하고 OPFS는 별도 엔트리 포인트에서 엽니다.</aside>
+      </section>
+
+      <section class="slide deep-dive dd-storage-example" data-title="CREATE TABLE이 저장되는 과정" data-section="4-1. 저장소 추상화" data-time="14:40">
+        <p class="eyebrow dd-chapter"><span class="dd-question-number">Q1</span><span>localStorage에서 테이블은 어떻게 만들까?</span></p>
+        <h2><code>CREATE TABLE</code>이 저장되는 과정</h2>
+        <ol class="dd-storage-steps dd-storage-steps-compact" aria-label="앞 장의 세 역할로 따라가는 CREATE TABLE">
+          <li><span class="dd-step-label"><b>1</b> Core</span><h3>SQL 실행</h3></li>
+          <li><span class="dd-step-label"><b>2</b> 저장 규칙</span><h3>테이블 정의 저장 요청</h3><p><code>insert_schema()</code></p></li>
+          <li><span class="dd-step-label"><b>3</b> 실제 저장소</span><h3>localStorage에 저장</h3><p><code>setItem()</code></p></li>
+        </ol>
+        <div class="dd-storage-window">
+          <header>Application <span aria-hidden="true">/</span> <strong>Local Storage</strong></header>
+          <table aria-label="localStorage 키와 구조를 단순화한 설명용 JSON 값">
+            <thead><tr><th scope="col">Key</th><th scope="col">Value <small>· 설명용 JSON</small></th></tr></thead>
+            <tbody>
+              <tr><td><code>gluesql-schema-names</code></td><td><code>["Users"]</code></td></tr>
+              <tr><td><code>gluesql-schema/Users</code></td><td><code>{"table_name":"Users",<br> "column_defs":[{"name":"id","data_type":"Int"}]}</code></td></tr>
+              <tr><td><code>gluesql-data/Users</code></td><td><code>[{"id": 1}]</code><small class="dd-insert-note">INSERT 후 생성 · 행을 객체로 풀어 쓴 예시</small></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="dd-storage-takeaway"><code>CREATE TABLE</code>은 이름·정의를, <code>INSERT</code>는 행을 <strong>JSON 문자열로 저장</strong>합니다.</p>
+        <aside class="speaker-notes">앞 장의 1번 Core가 SQL을 실행하고, 2번 약속 insert_schema로 테이블 정의 저장을 요청하면, 3번 localStorage 구현이 JSON 문자열로 저장합니다. CREATE TABLE Users (id INTEGER) ENGINE = localStorage를 실행하면 gluesql-schema-names와 gluesql-schema/Users 두 키가 생깁니다. 이후 INSERT INTO Users VALUES (1)을 실행하면 gluesql-data/Users가 생깁니다. 키 이름은 실제 구현 그대로이며, 화면 JSON은 이해를 위해 단순화했습니다. 스키마는 table_name과 column_defs의 주요 필드만 표시했습니다. 행은 id를 이해하기 쉽도록 객체로 풀어 쓴 예시이며 실제 저장 형식은 [[{"Uuid":행 식별자},[{"I64":1}]]]처럼 행 키와 타입 정보를 포함한 배열입니다. 행마다 별도 키를 만들지 않습니다. gloo-storage가 serde_json으로 문자열을 만들고 브라우저 Storage.setItem을 호출합니다. 로컬 gluesql@0.21.0 데모 런타임으로 생성·입력 후 값을 확인했습니다. 출처 https://github.com/gluesql/gluesql-js/blob/main/storages/web-storage/src/lib.rs</aside>
+      </section>
+
+      <section class="slide deep-dive replay-slide" data-title="데모 2 · 저장소가 달라도 하나의 JOIN" data-section="4-1. 저장소 추상화" data-time="15:55">
+        <div class="replay-copy">
+          <p class="eyebrow dd-chapter"><span class="dd-question-number">Q1</span><span>localStorage에서 테이블은 어떻게 만들까?</span></p>
+          <p class="micro dd-demo">데모 2 · 혼합 스토리지 JOIN</p>
+          <h2>저장소가 달라도<br>하나의 JOIN</h2>
+          <p class="small">기본 <code>gluesql</code> 엔트리 포인트의 세 저장소를 혼합합니다. OPFS는 전용 엔트리 포인트에서 엽니다.</p>
+          <div class="demo-access"><div class="actions"><a class="button filled demo-link small-link" href="https://juhee200.github.io/gluesql-js-demo/" target="_blank" rel="noopener" aria-label="실제 데모 홈 열기 (새 탭)">실제 데모 열기 ↗</a></div><a class="demo-qr demo-link" href="https://juhee200.github.io/gluesql-js-demo/" target="_blank" rel="noopener" aria-label="QR 코드로 데모 사이트 열기 (새 탭)"><img src="assets/gluesql-js-demo-qr.png" width="1147" height="1147" alt="공개 GlueSQL.js 데모 사이트 QR 코드"><span>직접 해보기</span></a></div>
+        </div>
+        <div class="replay" data-replay="mix" data-video="" aria-label="혼합 JOIN 데모 재생 화면"></div>
+        <aside class="speaker-notes">데모 2입니다. TalkCache는 memory, TalkPref는 localStorage, TalkDraft는 sessionStorage에 만들고 한 행씩 넣습니다. 세 테이블을 JOIN하면 발표 준비, dark, 데모 메모 한 행이 나옵니다. Core가 각 저장소에서 행을 읽어 JOIN을 실행합니다. 쿼리에 등장하는 세 테이블은 CREATE TABLE의 ENGINE으로 저장소를 선택합니다. 장표 안의 화면은 재현한 애니메이션입니다. 실제 데모 열기 버튼으로 https://juhee200.github.io/gluesql-js-demo/를 새 탭에서 열고, 홈에서 혼합 JOIN 데모를 선택합니다. 발표 중에는 같은 호스트·포트·브라우저 프로필을 유지합니다.</aside>
+      </section>
+
+      <section class="slide dark section-cover dd-intro dd-checkpoint" data-title="딥다이브 · 질문 2" data-section="4-2. OPFS와 동기 Core" data-time="16:55">
+        <div>
+          <h2>딥다이브</h2>
+          <ul class="dd-intro-questions" aria-label="딥다이브 질문 진행 상황">
+            <li class="is-complete"><span aria-label="완료 · 4-1">✓ 4-1</span><p>문자열만 저장하는 <code>localStorage</code>에서<br> 테이블은 어떻게 만들까요?</p></li>
+            <li class="is-current" aria-current="step"><span aria-label="현재 질문 · 4-2">4-2</span><p><code>IndexedDB</code>를 빼고 <code>OPFS</code>를 넣자,<br> SQL 엔진은 어떻게 바뀌었을까요?</p></li>
+            <li class="is-upcoming"><span aria-label="다음 질문 · 4-3">4-3</span><p>여러 탭이 같은 <code>OPFS</code> 파일을<br> 동시에 쓰려고 하면 어떻게 될까요?</p></li>
+          </ul>
+        </div>
+        <span class="section-number" aria-hidden="true">04</span>
+        <aside class="speaker-notes">저장소 추상화를 봤습니다. 이제 IndexedDB를 OPFS로 바꾸며 실행 경로가 어떻게 달라졌는지 보겠습니다. 3~5초 동안 질문을 짚고 다음 장으로 넘어갑니다.</aside>
+      </section>
+
+      <section class="slide deep-dive" data-title="저장소의 비동기는 어디까지 이어질까?" data-section="4-2. OPFS와 동기 Core" data-time="17:00">
+        <p class="eyebrow dd-chapter"><span class="dd-question-number">Q2</span><span>IndexedDB → OPFS, SQL 엔진은 어떻게 바뀌었을까?</span></p>
+        <h2>IndexedDB의 비동기는<br><span class="hl">Core의 호출 경로</span>까지 이어졌습니다</h2>
+        <div class="dd-propagation">
+          <p>저장소의 대기 지점이 Core 호출부까지 이어집니다</p>
+          <div class="dd-propagation-track">
+            <div><span class="dd-state dd-async">async</span><h3>IndexedDB</h3><p>비동기 요청 완료</p></div>
+            <span class="dd-back-arrow" aria-hidden="true"></span>
+            <div><span class="dd-state dd-async">async</span><h3>Storage Trait</h3><p>비동기 읽기·쓰기</p></div>
+            <span class="dd-back-arrow" aria-hidden="true"></span>
+            <div><span class="dd-state dd-async">async</span><h3>GlueSQL Core</h3><p>저장소 결과 대기</p></div>
+          </div>
+        </div>
+        <aside class="speaker-notes">기존 IndexedDB를 연결하던 구조에서는 비동기 저장소를 읽는 Core 경로 역시 비동기 호출을 처리했습니다. GlueSQL.js는 IndexedDB 저장소를 제거했고, v0.20 동기 Core로 전환했습니다. 출처 gluesql-js 커밋 0cc920f, 86f7180.</aside>
+      </section>
+
+      <section class="slide dd-opfs-intro" data-title="OPFS란?" data-section="4-2. OPFS와 동기 Core" data-time="17:45">
+        <p class="eyebrow dd-chapter"><span class="dd-question-number">Q2</span><span>IndexedDB → OPFS, SQL 엔진은 어떻게 바뀌었을까?</span></p>
+        <div><h2>OPFS란?</h2><p class="lead"><strong>Origin Private File System</strong></p></div>
+        <div class="dd-opfs-layout">
+          <div class="dd-tree">
+            <ul aria-label="OPFS 디렉터리 예시">
+              <li><strong>https://example.com</strong>
+                <ul><li><strong class="dd-folder">OPFS 루트/</strong>
+                  <ul><li><code>notes.db</code></li><li><code>cache.db</code></li></ul>
+                </li></ul>
+              </li>
+            </ul>
+          </div>
+          <div class="dd-opfs-copy">
+            <h3>브라우저가 관리하는 파일 공간</h3>
+            <p><code>navigator.storage.<wbr>getDirectory()</code>로 현재 origin의 루트를 엽니다.</p>
+            <p>파일 선택 창 없이 접근하고, 사이트 데이터가 유지되면 브라우저를 다시 열어도 파일이 남습니다.</p>
+          </div>
+        </div>
+        <p class="dd-opfs-summary">초기화할 때만 비동기로 열고, Dedicated Worker 안에서 <strong>동기로 읽고 씁니다.</strong></p>
+        <aside class="speaker-notes">첫 데모에서 브라우저를 다시 열어도 남아 있던 데이터가 이 파일 공간에 있었습니다. 22번 Origin 퀴즈처럼 프로토콜·호스트·포트가 달라지면 다른 저장 공간을 사용합니다. 브라우저가 관리하는 파일 공간이라 다운로드 폴더처럼 파일 탐색기에서 찾아 여는 방식과 다릅니다. 앱은 navigator.storage.getDirectory()로 자기 origin의 루트 핸들을 얻고 그 아래에 파일과 폴더를 만들 수 있습니다. GlueSQL.js는 namespace마다 .db 파일을 엽니다. OPFS는 origin 저장소 용량 제한을 따르며 사이트 데이터를 지우면 파일도 삭제됩니다. 파일과 동기 접근 핸들을 여는 초기화는 비동기이며, 열린 핸들의 read·write·flush는 Dedicated Worker 안에서 동기로 실행합니다. 초기화와 I/O 설명을 이 장에서 마치고, 바로 다음 장에서 동기 Core에 연결되는 구조를 보여줍니다. OPFS 도입을 Core 전환의 유일한 원인으로 단정하지 않습니다. 출처 https://github.com/gluesql/gluesql-js/blob/main/storages/opfs-storage/src/file.rs · https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system</aside>
+      </section>
+
+      <section class="slide deep-dive dd-execution-slide" data-title="Core의 쿼리 실행은 동기로 바뀌었습니다" data-section="4-2. OPFS와 동기 Core" data-time="19:15">
+        <p class="eyebrow dd-chapter"><span class="dd-question-number">Q2</span><span>IndexedDB → OPFS, SQL 엔진은 어떻게 바뀌었을까?</span></p>
+        <h2>Core의 쿼리 실행은 동기로 바뀌었습니다</h2>
+        <p class="dd-execution-sql"><span>같은 SQL</span><code>SELECT * FROM Users WHERE age &gt; 20;</code></p>
+        <div class="dd-execution-compare">
+          <div class="dd-execution-before" role="group" aria-labelledby="dd-execution-before-title">
+            <h3 id="dd-execution-before-title">이전 · IndexedDB</h3>
+            <ol class="dd-indexeddb-flow" aria-label="IndexedDB 응답을 기다렸다가 SQL 실행을 이어가는 과정">
+              <li><strong>Core</strong><p>SQL 해석</p></li>
+              <li><strong>저장소</strong><p>IndexedDB에 데이터 요청</p></li>
+              <li class="dd-execution-wait"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 6v6l-4 3"></path></svg><div><strong>응답 대기</strong><p>데이터가 오면 실행 재개</p></div><span class="dd-state dd-async">비동기</span></li>
+              <li><strong>Core</strong><p><code>age &gt; 20</code> 조건 필터링</p></li>
+              <li class="dd-execution-result"><strong>실행 결과 반환</strong></li>
+            </ol>
+          </div>
+          <div class="dd-execution-after" role="group" aria-labelledby="dd-execution-after-title">
+            <h3 id="dd-execution-after-title">현재 · OPFS</h3>
+            <div class="dd-execution-main"><strong>메인 스레드</strong><code>await db.query(SQL)</code></div>
+            <div class="dd-execution-messages"><span>SQL ↓</span><span>비동기 통신</span><span>↑ 결과</span></div>
+            <div class="dd-execution-worker">
+              <div class="dd-execution-worker-heading"><strong>Dedicated Worker</strong><span>초기화 이후</span></div>
+              <div class="dd-execution-core"><strong>GlueSQL Core (WASM)</strong><p>SQL 해석 · 실행 · 조건 필터링</p></div>
+              <div class="dd-execution-sync"><span aria-hidden="true">↓</span><span>동기 호출 · 읽은 데이터 반환</span><span aria-hidden="true">↑</span></div>
+              <div class="dd-execution-file"><strong>OPFS 저장소</strong><p><code>read()</code>로 <code>notes.db</code> 파일 읽기</p></div>
+            </div>
+          </div>
+        </div>
+        <p class="dd-execution-takeaway">Worker 안의 <strong>Core·파일 읽기는 동기</strong>, 메인 스레드와의 통신은 비동기입니다.</p>
+        <aside class="speaker-notes">같은 SQL로 이전과 현재를 비교합니다. SELECT * FROM Users WHERE age &gt; 20은 흐름을 설명하기 위한 예시이며 notes.db는 예시 데이터베이스 파일명입니다. 왼쪽은 Core가 SQL을 해석하고 저장소를 통해 IndexedDB에 데이터를 요청합니다. 응답이 올 때까지 실행을 비동기로 기다렸다가, 읽은 행에서 age가 20보다 큰 행을 골라 결과를 반환합니다. 오른쪽은 메인 스레드가 SQL을 Worker로 보내고 결과를 비동기로 받는 경계입니다. Dedicated Worker 안에서는 Core가 열린 OPFS 저장소를 동기로 호출하고, 읽어온 데이터로 조건을 평가합니다. 도식은 역할과 실행 경계를 요약한 것이며 행·페이지 접근 순서나 SQL 실행 계획을 그대로 표현한 것은 아닙니다. 실제로 파일 형식과 저장을 관리하는 redb에 OPFS 파일 접근 어댑터를 연결합니다. 파일과 FileSystemSyncAccessHandle을 여는 초기화는 비동기이며, 이 장의 동기 I/O는 초기화 이후입니다. GlueSQL Core v0.20에서 저장소 API와 SQL 실행이 동기입니다. OPFS 도입을 Core 전환의 유일한 원인으로 단정하지 않습니다. Rust 바인딩 query는 self.inner.execute(sql)을 동기로 실행한 뒤 Promise를 반환합니다. 다음 41번에서 query()가 계속 await인 이유를 요청 ID·postMessage 왕복으로 자세히 설명합니다. 구현 근거: https://github.com/gluesql/gluesql-js/blob/main/src/opfs.rs · https://github.com/gluesql/gluesql-js/blob/main/storages/opfs-storage/src/file.rs · https://github.com/gluesql/gluesql-js/blob/main/gluesql.opfs.worker.js</aside>
+      </section>
+
+      <section class="slide deep-dive dd-query-slide" data-title="query() 한 번의 왕복" data-section="4-2. OPFS와 동기 Core" data-time="20:20">
+        <p class="eyebrow dd-chapter"><span class="dd-question-number">Q2</span><span>IndexedDB → OPFS, SQL 엔진은 어떻게 바뀌었을까?</span></p>
+        <h2>Core가 동기인데 왜 <code>await</code>일까요?</h2>
+        <div class="dd-sequence dd-query-sequence" aria-label="위에서 아래로: 요청 전송, Worker 동기 실행, OPFS 동기 파일 호출, 결과 반환">
+          <div class="dd-actor dd-query-main">메인 스레드<code>await db.query(sql)</code></div>
+          <div class="dd-actor dd-query-worker">Dedicated Worker</div>
+          <div class="dd-actor dd-query-opfs">OPFS 파일<code>notes.db</code></div>
+          <div class="dd-query-worker-lifeline" aria-hidden="true"></div>
+          <div class="dd-message dd-query-request" data-query-step="1"><span><code>{ id, sql }</code><small>1 · postMessage로 요청 전송</small></span></div>
+          <p class="dd-query-wait">Promise로<br>응답 대기</p>
+          <div class="dd-query-execute" data-query-step="2"><div><strong>GlueSQL + redb</strong><span class="dd-state dd-sync">2 · 동기 실행</span></div><p>SQL 실행 시작</p></div>
+          <div class="dd-message dd-query-io" data-query-step="3"><span>3 · 동기 파일 읽기·쓰기<small><code>read() · write() · flush()</code></small><small>호출 완료 후 실행 계속</small></span></div>
+          <div class="dd-message dd-query-response dd-return" data-query-step="4"><span><code>{ id, result }</code><small>4 · 같은 id로 결과 반환</small></span></div>
+        </div>
+        <p class="dd-query-takeaway"><code>await</code>는 <strong>Worker가 보내는 실행 결과</strong>를 기다립니다.</p>
+        <aside class="speaker-notes">위에서 아래로 네 단계를 따라갑니다. 1행에서 메인 스레드가 요청마다 id를 붙여 { id, sql }을 postMessage로 Worker에 보내고 Promise를 보관합니다. 2행에서 Worker의 GlueSQL Core와 redb가 SQL 실행을 시작합니다. 3행은 실행 중 데이터가 필요할 때 OPFS 파일 어댑터를 통해 열린 동기 접근 핸들을 호출하는 부분입니다. read·write·flush는 대표적인 동기 파일 메서드이며 쿼리마다 셋을 모두 호출한다는 뜻은 아닙니다. 호출이 완료되면 Worker가 SQL 실행을 이어갑니다. 2·3행은 실제 쿼리 실행 중 필요에 따라 반복되며 도식은 대표 호출 하나로 요약했습니다. OPFS에 SQL 메시지를 보내는 것이 아니라 Worker 안에서 파일 API를 호출합니다. 4행에서 실행을 마친 Worker가 같은 id로 { id, result }를 돌려주면 메인 스레드는 해당 Promise를 완료합니다. 메인 스레드는 응답을 기다리는 동안 다른 일을 계속할 수 있습니다. await는 Worker가 보내는 실행 결과를 기다립니다. notes.db는 예시 파일명입니다. 파일과 동기 접근 핸들을 여는 초기화는 비동기이며 이 그림은 초기화 이후 기본 OPFS 연결의 성공 경로입니다. 출처 https://github.com/gluesql/gluesql-js/pull/16 · https://github.com/gluesql/gluesql-js/blob/main/gluesql.opfs.worker.js · https://github.com/gluesql/gluesql-js/blob/main/storages/opfs-storage/src/file.rs</aside>
+      </section>
+
+      <section class="slide dark section-cover dd-intro dd-checkpoint" data-title="딥다이브 · 질문 3" data-section="4-3. Shared OPFS" data-time="21:55">
+        <div>
+          <h2>딥다이브</h2>
+          <ul class="dd-intro-questions" aria-label="딥다이브 질문 진행 상황">
+            <li class="is-complete"><span aria-label="완료 · 4-1">✓ 4-1</span><p>문자열만 저장하는 <code>localStorage</code>에서<br> 테이블은 어떻게 만들까요?</p></li>
+            <li class="is-complete"><span aria-label="완료 · 4-2">✓ 4-2</span><p><code>IndexedDB</code>를 빼고 <code>OPFS</code>를 넣자,<br> SQL 엔진은 어떻게 바뀌었을까요?</p></li>
+            <li class="is-current" aria-current="step"><span aria-label="현재 질문 · 4-3">4-3</span><p>여러 탭이 같은 <code>OPFS</code> 파일을<br> 동시에 쓰려고 하면 어떻게 될까요?</p></li>
+          </ul>
+        </div>
+        <span class="section-number" aria-hidden="true">04</span>
+        <aside class="speaker-notes">동기 I/O를 연결했습니다. 이제 같은 OPFS 파일을 여러 탭이 쓰려는 경우를 보겠습니다. 3~5초 동안 질문을 짚고 다음 장으로 넘어갑니다.</aside>
+      </section>
+
+      <section class="slide" data-title="독점 접근" data-section="4-3. Shared OPFS" data-time="22:00">
+        <p class="eyebrow dd-chapter"><span class="dd-question-number">Q3</span><span>여러 탭이 같은 OPFS 파일을 동시에 쓰면?</span></p>
+        <h2>기본 OPFS 연결은 같은 파일을 <span class="hl">한 곳에서만</span> 엽니다</h2>
+        <div class="lock-diagram">
+          <div class="lock-tabs"><div class="lock-tab ok">Tab A<small>열림</small></div><div class="lock-tab denied">Tab B<small>열 수 없음</small></div><div class="lock-tab denied">Tab C<small>열 수 없음</small></div></div>
+          <div class="lock-arrows" aria-hidden="true"><span>→</span><span class="off">→</span><span class="off">→</span></div>
+          <div class="lock-file"><strong>foss-demo.db</strong><span>파일에 대한 독점 접근 필요</span><span class="badge">동시에 하나의 연결만</span></div>
+        </div>
+        <aside class="speaker-notes">기본 OPFS 연결은 같은 데이터베이스 파일을 여러 곳에서 동시에 열 수 없습니다. 파일에 대한 독점 접근이 필요하기 때문입니다.</aside>
+      </section>
+
+      <section class="slide" data-title="탭 세 개, 데이터베이스 하나" data-section="4-3. Shared OPFS" data-time="22:55">
+        <p class="eyebrow dd-chapter"><span class="dd-question-number">Q3</span><span>여러 탭이 같은 OPFS 파일을 동시에 쓰면?</span></p>
+        <div class="slide-heading"><h2>탭 세 개,<br>데이터베이스 하나</h2></div>
+        <div class="shared-visual"><div class="tab-card leader"><div class="artifact-bar"><span>Tab A</span><span>리더</span></div><strong>query()</strong><p>DB를 열고 요청 실행</p></div><div class="tab-card"><div class="artifact-bar"><span>Tab B</span><span>팔로워</span></div><strong>query()</strong><p>리더에게 전달</p></div><div class="tab-card"><div class="artifact-bar"><span>Tab C</span><span>팔로워</span></div><strong>query()</strong><p>리더에게 전달</p></div></div>
+        <aside class="speaker-notes">그래서 탭 하나만 리더로 뽑아 DB 파일을 맡겼습니다. 나머지 탭은 팔로워라고 부르고, DB 파일을 직접 열지 않고 리더에게 요청을 보냅니다. 그림에서는 A가 리더이고 B와 C가 팔로워입니다. 리더가 여러 탭의 쿼리를 모아 같은 데이터베이스에서 실행합니다. 애니메이션은 A를 닫으면 B가 리더를 이어받아 같은 DB를 여는 흐름까지 보여줍니다. 이제 이 역할 분담을 브라우저에서 어떻게 구현했는지 보겠습니다.</aside>
+      </section>
+
+      <section class="slide" data-title="멀티탭은 전달 경로를 하나 더" data-section="4-3. Shared OPFS" data-time="23:50">
+        <p class="eyebrow dd-chapter"><span class="dd-question-number">Q3</span><span>여러 탭이 같은 OPFS 파일을 동시에 쓰면?</span></p>
+        
+        <h2>탭 사이의 소유권과 메시지를 나눕니다</h2>
+        <div class="layers"><div><span class="protocol-number">1</span><div><h3>Web Locks</h3><p>namespace마다 리더 선출</p></div><span class="tag">모든 탭</span></div><div><span class="protocol-number">2</span><div><h3>BroadcastChannel</h3><p>팔로워의 SQL 요청과 리더의 응답 전달</p></div><span class="tag">팔로워 ↔ 리더</span></div><div><span class="protocol-number">3</span><div><h3>Dedicated Worker</h3><p>SQL 실행과 OPFS I/O</p></div><span class="tag">리더만</span></div></div>
+        <aside class="speaker-notes">이 구조를 실제로 구현할 때는 브라우저 API 세 가지를 썼습니다. Web Locks로 namespace마다 리더를 정합니다. BroadcastChannel은 팔로워의 SQL 요청과 리더의 응답을 전달합니다. 리더만 Dedicated Worker를 띄워 SQL을 실행하고 OPFS 파일을 읽고 씁니다. 소유권 결정, 탭 사이 전달, 실제 실행을 나눈 것입니다. 다음 장에서 팔로워의 쿼리가 이 경로를 어떻게 왕복하는지 따라가 보겠습니다.</aside>
+      </section>
+
+      <section class="slide deep-dive" data-title="팔로워의 쿼리는 어디에서 실행될까?" data-section="4-3. Shared OPFS" data-time="24:50">
+        <p class="eyebrow dd-chapter"><span class="dd-question-number">Q3</span><span>여러 탭이 같은 OPFS 파일을 동시에 쓰면?</span></p>
+        <h2>팔로워의 쿼리는 어디에서 실행될까요?</h2>
+        <div class="dd-sequence" aria-label="팔로워, 리더, Worker 사이의 요청과 응답">
+          <div class="dd-actor dd-follower">팔로워 탭</div><div class="dd-actor dd-leader">리더 탭</div><div class="dd-actor dd-worker">Worker</div>
+          <div class="dd-message dd-client"><span>SQL 요청</span></div>
+          <div class="dd-message dd-client dd-return dd-ack"><span><code>accepted</code> · 접수 알림</span></div>
+          <div class="dd-message dd-worker-link"><span>SQL 실행 위임</span></div>
+          <div class="dd-message dd-worker-link dd-return"><span>실행 결과</span></div>
+          <div class="dd-message dd-client dd-return"><span><code>query()</code> 결과</span></div>
+        </div>
+        <p class="small">리더는 <code>accepted</code>를 보낸 뒤 Worker에 SQL을 넘깁니다.</p>
+        <aside class="speaker-notes">팔로워가 BroadcastChannel로 SQL을 보내면 리더는 요청 ID를 기록하고 accepted를 보낸 뒤 Worker에 위임합니다. accepted는 접수 신호이고 파일 반영 여부는 아직 알 수 없습니다. Worker 결과를 리더가 다시 채널로 보냅니다. 출처 https://github.com/gluesql/gluesql-js/blob/main/gluesql.opfs.shared.js</aside>
+      </section>
+
+      <section class="slide deep-dive replay-slide replay-wide" data-title="데모 3 · 멀티탭 failover" data-section="4-3. Shared OPFS" data-time="25:30">
+        <div class="replay-copy">
+          <p class="eyebrow dd-chapter"><span class="dd-question-number">Q3</span><span>여러 탭이 같은 OPFS 파일을 동시에 쓰면?</span></p>
+          <p class="micro dd-demo">데모 3 · 멀티탭 failover</p>
+          <h2>A·B·C에서 쓰고,<br>리더를 닫아도 이어서</h2>
+          <div class="demo-access"><div class="actions"><a class="button filled demo-link small-link" href="https://juhee200.github.io/gluesql-js-demo/" target="_blank" rel="noopener" aria-label="실제 데모 홈 열기 (새 탭)">실제 데모 열기 ↗</a></div><a class="demo-qr demo-link" href="https://juhee200.github.io/gluesql-js-demo/" target="_blank" rel="noopener" aria-label="QR 코드로 데모 사이트 열기 (새 탭)"><img src="assets/gluesql-js-demo-qr.png" width="1147" height="1147" alt="공개 GlueSQL.js 데모 사이트 QR 코드"><span>직접 해보기</span></a></div>
+        </div>
+        <div class="replay" data-replay="shared" data-video="" aria-label="멀티탭 failover 데모 재생 화면"></div>
+        <aside class="speaker-notes">데모 3입니다. A·B·C 탭에서 TabLog에 한 행씩 씁니다. 어느 탭에서 조회해도 같은 3행입니다. 리더인 A 탭을 종료해도 남은 탭에서 조회가 성공합니다. B에서 새 행을 쓰고 C에서 4행을 확인합니다. 남은 탭 중 하나가 Web Lock을 얻고 Worker를 시작해 같은 파일을 다시 엽니다. 공유되는 것은 DB이고, 다른 탭의 화면은 재조회해야 바뀝니다. 장표 안의 화면은 재현한 애니메이션입니다. 실제 데모 열기 버튼으로 https://juhee200.github.io/gluesql-js-demo/를 새 탭에서 열고, 홈에서 멀티탭 failover 데모를 선택합니다. 발표 중에는 같은 호스트·포트·브라우저 프로필을 유지합니다.</aside>
+      </section>
+
+      
+
+      <section class="slide dark section-cover section5-cover" data-title="5. 다음은..?" data-section="5. 다음은..?" data-time="28:00">
+        <div><h2>다음은..?</h2><p class="lead">내 브라우저 안에서 썼다면,<br>이제 기기·사람 사이로 옮기고 공유하기</p></div>
+        <span class="section-number">05</span>
+        <aside class="speaker-notes">여기까지는 내 브라우저 안에 데이터를 저장하고 SQL로 다루는 이야기였습니다. 다음은 기기와 사람 사이로 데이터를 옮기고 공유하는 것입니다. 지금 남은 과제를 세 가지로 짧게 짚고, 그중 첫 번째를 풀기 위해 제가 제안하고 구현한 이야기를 보여드리겠습니다.</aside>
+      </section>
+
+      
+
+      
+
+      <section class="slide future-challenges" data-title="지금 남은 과제" data-section="5. 다음은..?" data-time="28:15">
+        <p class="eyebrow">5-1 · 지금 남은 과제</p>
+        <h2>브라우저 안에서, 그다음은?</h2>
+        <div class="bento cols-3">
+          <div><span class="num">01</span><strong>브라우저 밖으로<br>꺼내기</strong><p>다른 기기·사람과도<br>옮겨 쓰고 공유하는<br>흐름이 필요합니다.</p></div>
+          <div><span class="num">02</span><strong>Node.js<br>영속 저장</strong><p>현재 Node.js 엔트리는<br>메모리 저장소만<br>지원합니다.</p></div>
+          <div><span class="num">03</span><strong>멀티탭<br>안정화</strong><p>Shared OPFS는<br>아직 실험적 기능입니다.<br>탭 종료·승계를 더 다듬어야 합니다.</p></div>
+        </div>
+        <p class="bottom-statement">첫 번째 과제부터, <span class="hl">데이터를 옮기는 기능</span>을 만들었습니다.</p>
+        <aside class="speaker-notes">현재 남은 과제는 세 가지입니다. 첫째, 내 브라우저에서 쓰던 데이터를 다른 기기와 사람 사이로 옮기고 공유하는 것입니다. SQL dump와 restore는 이미 구현·병합됐지만, 여러 사람이 함께 갱신하는 파일 공유는 아직 제안 단계입니다. 둘째, 발표 대상 GlueSQL.js의 Node.js 엔트리는 메모리 저장소만 지원하므로 영속 저장이 남아 있습니다. 셋째, Shared OPFS는 실험적 기능이어서 탭 종료와 승계 상황을 더 안정화해야 합니다. 이 세 과제를 45초 정도로 짚고, 첫 번째 과제에서 출발한 제 기여 이야기를 29:00부터 보여드리겠습니다. 출처: https://github.com/gluesql/gluesql-js/issues/27 · https://github.com/gluesql/gluesql-js/pull/29 · https://github.com/gluesql/gluesql-js/issues/31</aside>
+      </section>
+
+      <section class="slide recent-contribution" data-title="DB 서버 없이, 파일 하나로 2~10명이 데이터 공유하기" data-section="5. 다음은..?" data-time="29:00">
+        <p class="eyebrow">5-2 · 그래서 지금 만들고 있는 것</p>
+        <h2>DB 서버 없이,<br><span class="hl">파일 하나로 2~10명이 데이터 공유하기</span></h2>
+        <div class="recent-contribution-grid">
+          <div><span class="recent-status">문제 발견 · Issue #27</span><h3>파일 복사보다<br>SQL로 옮기기</h3><p>DB 파일을 덮어쓰면 실패 시 복구가 어렵고<br>저장 형식 버전에도 묶였습니다.<br>스키마와 데이터를 SQL로 내보내도록 전환했습니다.</p></div>
+          <div><span class="recent-status">병합 완료 · PR #29</span><h3>dump() / restore()<br>직접 구현</h3><p>브라우저·OPFS·멀티탭·Node.js에서<br>같은 API로 데이터를 옮깁니다.<br>복원 실패 시 변경을 되돌리도록 구현했습니다.</p></div>
+          <div><span class="recent-status recent-proposed">제안 단계 · Issue #31</span><h3>파일 하나로<br>2–10명이 공유</h3><p>읽기는 로컬에서, 쓰기는 온라인에서.<br>파일 저장소의 버전을 확인해 충돌을 감지하고<br>충돌 시 되돌리는 방식을 제안했습니다.</p></div>
+        </div>
+        <pre class="code-panel recent-code"><code><b>const</b> sql = <b>await</b> db.dump();     <span>// 스키마 + 데이터를 SQL 텍스트로</span>
+<b>await</b> other.restore(sql);       <span>// 다른 GlueSQL.js DB로 복원</span></code></pre>
+        <p class="recent-takeaway">필요를 이슈로 제안하고, <span class="hl">구현·검증·병합</span>까지 이어갑니다.</p>
+        <aside class="speaker-notes">앞 장의 첫 번째 과제, 브라우저 밖으로 데이터를 꺼내는 이야기입니다. 목표는 별도 DB 서버 없이 외부 파일 저장소의 파일 하나로 2~10명이 데이터를 공유하는 것입니다. 각 브라우저는 로컬 DB를 사용하며, dump와 restore는 파일 기반 공유를 위한 데이터 이동의 기반입니다. 공유는 제안 단계입니다. 2026-11-21 GitHub 확인. 제가 작성한 #27에서 OPFS 파일 이동을 제안했고, 로컬 구현을 검증하면서 비원자적 덮어쓰기와 저장 형식 버전 결합 문제를 발견했습니다. #28에서 SQL 텍스트 기반 이동으로 방향을 바꿨고, 이를 구현한 PR #29는 2026-11-19 00:51 KST에 병합됐습니다. npm 배포 여부를 뜻하지 않습니다. dump와 restore는 메인 브라우저, OPFS, shared, Node.js에 제공됩니다. OPFS 복원은 트랜잭션으로 롤백하고, 메인 브라우저와 Node.js는 허용된 SQL을 제한하고 복원이 만든 테이블을 제거해 되돌립니다. 기존 테이블과 같은 이름은 실패하며 기존 데이터는 유지합니다. #31은 2026-11-19 작성한 열린 제안으로 아직 구현 완료가 아닙니다. 2–10명, 로컬 OPFS, 원격 압축 SQL dump 파일 하나, 버전 조건부 쓰기, 온라인 쓰기만 허용, 충돌 시 롤백 후 최신 파일 로드, 자동 병합은 후속 범위입니다. 성능 수치는 단회 측정이므로 장표에서 제외했습니다. 이 장에는 약 2분을 쓰며, 필요를 이슈로 제안하고 방향을 바꿔 구현·검증·병합까지 이어간 경험으로 마무리합니다. 출처: https://github.com/gluesql/gluesql-js/issues/27 · https://github.com/gluesql/gluesql-js/issues/28 · https://github.com/gluesql/gluesql-js/pull/29 · https://github.com/gluesql/gluesql-js/issues/31</aside>
+      </section>
+
+      <section class="slide ending-invitation ending-steps" data-title="써보고, 함께 키워주세요" data-section="마무리" data-time="31:00">
+        <p class="eyebrow">이렇게 시작해 보세요</p>
+        <h2>작은 도구에 써보고,<br><span class="hl">함께 키워주세요</span></h2>
+        <div class="flow">
+          <div><span>01 · 써보기</span><strong><code>npm install gluesql</code></strong><p>사이드 프로젝트·사내 도구에서 OPFS 저장 한 번 써보기</p></div>
+          <div><span>02 · 이슈 남기기</span><strong>불편함도 기여입니다</strong><p>“이런 기능 있으면 좋겠다”,<br><span class="nb">버그·문서 오타</span> <span class="nb">GitHub Issue로 제보</span></p></div>
+          <div><span>03 · 함께 만들기</span><strong>PR·예제 환영합니다</strong><p>작은 테스트 추가, 사용 예제 공유, 기능 구현 PR</p></div>
+        </div>
+        <p class="ending-invite-message">저도 필요한 기능을 이슈로 제안하는 데서 시작했습니다. <span class="hl">여러분의 참여를 기다립니다!</span></p>
+        <aside class="speaker-notes">앞의 기여 이야기에서 이어, 오늘 본 것처럼 브라우저에 데이터를 남기고 SQL로 다루는 작은 기능부터 써보시기를 권합니다. 시작하는 방법을 세 단계로 안내합니다. 첫째, 써보기입니다. npm install gluesql로 설치하고, 사이드 프로젝트나 사내 도구에서 README의 OPFS 예제로 데이터를 저장하고 다시 읽어 봅니다. 둘째, 이슈 남기기입니다. 쓰면서 불편했던 점, 있으면 좋겠다고 생각한 기능, 버그와 문서 오타를 GitHub Issue로 알려주시는 것도 기여입니다. 셋째, 함께 만들기입니다. 작은 테스트 추가, 사용 예제 공유, 기능 구현 PR을 환영합니다. 저 역시 필요했던 기능을 이슈로 제안하고 구현하며 참여했습니다. 다음 장표의 왼쪽 QR에서 저장소와 README를 확인할 수 있고, 오른쪽 LinkedIn QR로 이야기를 이어갈 수 있습니다.</aside>
+      </section>
+
+      <section class="slide qr-closing qr-cute" data-title="저장소와 링크드인 QR" data-section="마무리" data-time="발표 후">
+        <div class="qr-confetti" aria-hidden="true"><span class="qr-spark spark-a">✦</span><span class="qr-spark spark-b">✧</span><span class="qr-spark spark-c">✦</span><span class="qr-spark spark-d">✧</span><span class="qr-spark spark-e">✦</span><span class="qr-dot dot-a"></span><span class="qr-dot dot-b"></span><span class="qr-dot dot-c"></span><span class="qr-spark spark-f">✧</span><span class="qr-spark spark-g">✦</span><span class="qr-spark spark-h">✧</span><span class="qr-spark spark-i">✦</span><span class="qr-spark spark-j">✧</span><span class="qr-spark spark-k">✦</span><span class="qr-heart">♡</span><img class="qr-friend qr-rocket" src="assets/emoji/crab-rocket.png" alt=""></div>
+        <div class="qr-closing-grid">
+          <figure class="qr-closing-card"><figcaption><strong>GlueSQL.js GitHub 저장소</strong><span>코드와 사용 방법 살펴보기</span></figcaption><div class="qr-image-area"><img src="assets/gluesql-js-repo-qr.png" alt="GlueSQL.js GitHub 저장소로 연결되는 QR 코드"></div></figure>
+          <figure class="qr-closing-card"><figcaption><strong>링크드인</strong><span>이야기를 더 나누고 싶다면</span></figcaption><div class="qr-image-area"><img src="assets/linkedin-juhee-qr.png" alt="Juhee Lee의 LinkedIn 프로필로 연결되는 QR 코드"></div></figure>
+        </div>
+        <aside class="speaker-notes">감사합니다! 왼쪽 QR은 GlueSQL.js GitHub 저장소, 오른쪽 QR은 제 LinkedIn 프로필로 연결됩니다.</aside>
+      </section>
+    </div>
+  </main>
+
+  <footer class="deck-footer">
+    <span id="section-label">인사와 발표자 소개</span>
+    <div class="slide-navigation"><button id="prev-slide" aria-label="이전 슬라이드">←</button><span id="slide-count" aria-live="polite">01</span><button id="next-slide" aria-label="다음 슬라이드">→</button></div>
+    <span class="key-hint">← → 이동 <span>·</span> Space 다음 <span>·</span> M 모션 정지</span>
+  </footer>
+  <div class="progress-track" aria-hidden="true"><div id="progress-fill"></div></div>
+  <dialog id="notes-dialog" class="notes-dialog"><div class="dialog-heading"><div><p class="micro" id="notes-time"></p><h2 id="notes-title">리허설 노트</h2></div><button class="dialog-close" aria-label="노트 닫기">×</button></div><p id="notes-content"></p><div class="dialog-navigation"><button class="button ghost" id="notes-prev">이전 슬라이드</button><button class="button filled" id="notes-next">다음 슬라이드</button></div></dialog>
+  <dialog id="overview-dialog" class="overview-dialog"><div class="dialog-heading"><h2>슬라이드 목차</h2><button class="dialog-close" aria-label="목차 닫기">×</button></div><div id="overview-grid"></div></dialog>
+  <dialog id="local-dialog" class="local-dialog"><div class="dialog-heading"><h2>데모는 localhost에서 실행해 주세요</h2><button class="dialog-close" aria-label="안내 닫기">×</button></div><p>슬라이드는 파일로 볼 수 있습니다. 실제 SQL 데모는 Worker와 OPFS를 사용하므로 로컬 서버가 필요합니다.</p><p>이 파일이 있는 폴더에서 다음 명령을 실행한 뒤 README의 발표 주소를 여세요.</p><pre><code>python3 -m http.server 8766 --bind 127.0.0.1</code></pre></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <noscript><p class="noscript-note">JavaScript가 꺼져 있어 모든 슬라이드를 문서 형태로 표시합니다.</p></noscript>
+</body>
+</html>

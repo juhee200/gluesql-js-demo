@@ -102,6 +102,24 @@ const EN = {
   '{size} · 브라우저와 기기 상태에 따라 달라집니다.': '{size} · depends on the browser and the device.',
   '엔진을 불러오지 못했습니다': 'Could not load the engine',
 
+  // ---- 발표 자료와 데모를 고르는 페이지(index.html) ----
+  'GlueSQL.js · FOSS for All 2026 발표 자료와 데모': 'GlueSQL.js · FOSS for All 2026 slides and demos',
+  '발표 자료와 데모': 'Slides and demos',
+  '발표 자료': 'Slides',
+  '발표 데모': 'Demos',
+  'OPFS 위에 만든 브라우저 데이터베이스, GlueSQL.js 발표의 슬라이드와 실행 데모입니다.':
+    'The slides and the live demos of the talk on GlueSQL.js, a browser database built on OPFS.',
+  '슬라이드 52장 · 한국어': '52 slides · in Korean',
+  'GlueSQL.js 소개, 만든 이유, 기존 브라우저 DB와의 비교, OPFS 딥다이브 순서로 이어집니다.':
+    'What GlueSQL.js is, why it was built, how it compares with existing browser databases, and a deep dive into OPFS.',
+  '← → 키로 넘기기 · G 목차 · F 전체 화면': '← → to move · G for the outline · F for full screen',
+  '발표 자료 열기 →': 'Open the slides →',
+  '브라우저에서 실행': 'Runs in the browser',
+  '발표에서 보여준 기능을 실제 GlueSQL.js 엔진으로 실행합니다. 데이터 저장과 SQL 실행은 브라우저 안에서 합니다.':
+    'The features shown in the talk, run by the real GlueSQL.js engine. The data is stored and the SQL runs inside the browser.',
+  '발표 데모 열기 →': 'Open the demos →',
+  'FOSS for All 2026 발표 자료': 'FOSS for All 2026 slides',
+
   // ---- 데모 1 ----
   '데모 1 · 다시 열어도 남는 데이터 · GlueSQL.js': 'Demo 1 · Data that is still there when you come back · GlueSQL.js',
   '데모 1 · OPFS 영속성': 'Demo 1 · OPFS persistence',

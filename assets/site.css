@@ -394,3 +394,34 @@ body[data-role="waiting"]::before { background: var(--volt); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---- 발표 자료와 데모를 고르는 페이지(index.html) ---- */
+.talk-head { padding: 26px 0 36px; }
+.talk-head h1 { font-size: 68px; line-height: 1.04; font-weight: 700; letter-spacing: -.04em; }
+.talk-head .lead { font-size: 22px; margin-top: 20px; }
+.talk-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.talk-card { position: relative; overflow: hidden; min-height: 400px; padding: 36px 40px; }
+.talk-card h2 { font-size: 46px; line-height: 1.1; }
+.talk-card p { max-width: 520px; }
+.talk-card .go { margin-top: auto; }
+.talk-card.dark .num { color: var(--lavender); }
+.talk-card.dark p { color: #c9c7cd; max-width: 400px; }
+.talk-card .keys { font-size: 14px; color: var(--soft); }
+.talk-art { position: absolute; right: -24px; bottom: -40px; width: 300px; height: auto; pointer-events: none; }
+.talk-list { display: flex; flex-direction: column; gap: 8px; font-size: 17px; font-weight: 500; }
+.talk-list li { display: flex; align-items: center; gap: 12px; }
+.talk-list b { flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--canvas); color: var(--violet); font-size: 14px; display: inline-flex; align-items: center; justify-content: center; }
+@media (max-width: 1080px) {
+  .talk-cards { grid-template-columns: minmax(0, 1fr); }
+  .talk-head h1 { font-size: 50px; }
+  .talk-card { min-height: 320px; }
+}
+@media (max-width: 640px) {
+  .talk-head h1 { font-size: 38px; }
+  .talk-card { padding: 28px 26px; }
+  .talk-card h2 { font-size: 36px; }
+  .talk-art { width: 170px; right: -16px; bottom: -24px; opacity: .9; }
+  .talk-card.dark p { max-width: none; padding-right: 0; }
+  .talk-card .keys { display: none; }
+  .talk-card.dark .go { padding-bottom: 110px; }
+}

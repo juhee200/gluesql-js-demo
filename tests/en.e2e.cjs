@@ -42,7 +42,7 @@ const ready = page => page.waitForSelector('#status[data-state="ready"]', { time
   const open = async (label, url) => { const page = await ctx.newPage(); watch(page, label); await page.goto(url); return page; };
 
   // ---------- 홈 ----------
-  const home = await open('home', `${BASE}/?session=${SESSION}`);
+  const home = await open('home', `${BASE}/demos.html?session=${SESSION}`);
   await home.waitForSelector('#console-output table');
   ok(await home.evaluate(() => navigator.language) === 'ko-KR', '홈: 브라우저 언어는 한국어');
   ok(await home.evaluate(() => document.documentElement.lang) === 'en' && !(await home.evaluate(() => document.documentElement.classList.contains('i18n-pending'))), '홈: 기본 화면은 영어이고 숨김 상태가 풀림');

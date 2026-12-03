@@ -35,7 +35,7 @@ const steps = page => page.locator('#steps .step').evaluateAll(ns => ns.map(n =>
 
   // ---------- 홈 ----------
   let home = await ctx.newPage(); watch(home, 'home');
-  await home.goto(BASE + '/');
+  await home.goto(BASE + '/demos.html');
   await home.waitForSelector('#console-output table');
   const homeOut = await text(home, '#console-output');
   ok(homeOut.includes('FOSS for All 2026') && /\b2\b/.test(homeOut), '홈: 한 줄 SQL 실행 결과', homeOut.replace(/\s+/g, ' '));

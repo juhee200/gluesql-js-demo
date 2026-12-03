@@ -1,6 +1,6 @@
 # GlueSQL.js 데모 사이트
 
-작성일 2026-12-02 · 버전 1.6
+작성일 2026-12-03 · 버전 1.8
 
 FOSS for All 2026 발표 「프론트엔드 데이터를 SQL 한 줄로: OPFS 위에 만든 브라우저 데이터베이스」에서 소개하는 세 기능을 실제 [GlueSQL.js](https://github.com/gluesql/gluesql-js) 엔진으로 실행하는 정적 사이트입니다. 결과를 미리 만들어 두지 않으며, 화면의 모든 값은 `query()`가 돌려준 결과입니다.
 
@@ -18,11 +18,20 @@ FOSS for All 2026 발표 「프론트엔드 데이터를 SQL 한 줄로: OPFS �
 
 | 페이지 | import 경로 | 보여주는 내용 | 발표 장표(74장 기준) |
 | --- | --- | --- | --- |
-| `index.html` 홈 | `gluesql` | SQL 한 줄 실행, 실행 조건 6개 확인 | 5·7·39 |
+| `demos.html` 데모 홈 | `gluesql` | SQL 한 줄 실행, 실행 조건 6개 확인 | 5·7·39 |
 | `todo.html` 데모 1 | `gluesql/opfs` | 할 일을 OPFS 파일에 저장, 새로고침·재시작 후 조회만으로 다시 읽기, 태그별 집계, 독점 접근, `dump()`·`restore()` | 8·9·10·18·35~39·55·71 |
 | `tabs.html` 데모 2 | `gluesql/opfs/shared` | 탭 A·B·C가 DB 하나 사용, 리더 탭 종료 후 역할 인계 | 29·56~61 |
 | `join.html` 데모 3 | `gluesql` | memory·localStorage·sessionStorage 테이블의 JOIN, 저장소별 남는 기간 | 28·62~67 |
 | `team.html` 데모 4 | `gluesql/opfs/team` | 기기마다 DB를 따로 두고 원격 파일 하나로 맞추기. 쓰기 = 조건부 업로드, 충돌, 오프라인 읽기 | 해당 없음 |
+
+사이트 루트(`index.html`)는 발표 자료와 데모를 고르는 페이지입니다.
+
+| 경로 | 내용 |
+| --- | --- |
+| `index.html` | 「발표 자료」와 「발표 데모」 두 카드. 발표 자료는 `slides/`, 발표 데모는 데모 홈(`demos.html`)으로 갑니다. 모든 페이지의 「GlueSQL.js」 워드마크와 데모 홈 하단의 「FOSS for All 2026 발표 자료」 링크가 이 페이지로 옵니다. |
+| `slides/` | 발표 슬라이드 52장. 한국어만 있으며 화면 언어 선택을 따르지 않습니다. |
+
+⚠️ 발표 슬라이드의 QR과 「실제 데모 열기」 링크는 사이트 루트를 엽니다. 버전 1.8부터 루트가 고르는 페이지이므로, 「발표 데모」를 한 번 더 눌러야 데모 홈에 도착합니다.
 
 모든 데모 페이지는 같은 구성을 씁니다.
 
@@ -150,7 +159,7 @@ PLAYWRIGHT_PATH=<경로>/node_modules/playwright BASE=http://127.0.0.1:8766 node
 
 | 경로 | 내용 |
 | --- | --- |
-| `index.html`, `todo.html`, `tabs.html`, `join.html` | 페이지 |
+| `demos.html`, `todo.html`, `tabs.html`, `join.html` | 데모 페이지 |
 | `assets/common.js` | 결과 표, SQL 기록, 콘솔, 실행 조건 확인 |
 | `assets/i18n.js` | 화면 언어. 한국어 문장을 키로 하는 영어 사전과 `t()`. HTML에 적힌 문장은 페이지를 열 때 바꾸고, 스크립트가 만드는 문장은 `t()`를 거칩니다. |
 | `assets/home.js`, `todo.js`, `tabs.js`, `join.js` | 페이지별 동작 |
@@ -158,6 +167,8 @@ PLAYWRIGHT_PATH=<경로>/node_modules/playwright BASE=http://127.0.0.1:8766 node
 | `assets/site.css` | 스타일. 색·모서리·그림자는 발표자료의 디자인 기준을 따릅니다. |
 | `assets/fonts/` | Ubuntu, 나눔스퀘어. 발표자료와 같은 폰트이며 라이선스 파일을 포함합니다. |
 | `team.html`, `assets/team.js` | 데모 4. 화면 문구(한국어·영어)와 동작이 `team.js` 한 파일에 있습니다. |
+| `index.html` | 사이트 첫 화면. 발표 자료와 발표 데모를 고르는 페이지. SQL을 실행하지 않으며 `assets/common.js`로 화면 언어와 `?session=` 링크만 처리합니다. |
+| `slides/index.html`, `slides/assets/` | 발표 슬라이드와 슬라이드 전용 CSS·JS·이미지·폰트. 발표자료 원본을 수정하지 않고 복사한 것입니다. |
 | `vendor/gluesql/` | GlueSQL.js 런타임 (데모 1~3, 홈) |
 | `vendor/gluesql-main/` | GlueSQL.js 런타임 (데모 4 전용) |
 | `tests/e2e.cjs`, `tests/en.e2e.cjs`, `tests/team.e2e.cjs` | 5절의 확인 스크립트(한국어 화면, 영어 화면, 데모 4). 사이트 동작에는 필요하지 않습니다. |
@@ -174,6 +185,17 @@ PLAYWRIGHT_PATH=<경로>/node_modules/playwright BASE=http://127.0.0.1:8766 node
 - 만든 방법: 2026-12-02에 그 커밋에서 `npm run build:opfs`(wasm-pack 0.13.1)를 실행하고 내용을 수정하지 않고 복사했습니다.
 - 복사한 파일: `gluesql.opfs.js`, `gluesql.opfs.worker.js`, `gluesql.opfs.shared.js`, `gluesql.opfs.team.js`, `gluesql.opfs.team.s3.js`, `dist_opfs/gluesql_js.js`, `dist_opfs/gluesql_js_bg.wasm`(7,360,253 B), `LICENSE`
 - npm에 team이 포함된 버전이 나오면 `vendor/gluesql/`을 그 버전으로 바꾸고 이 폴더를 지울 수 있습니다.
+
+`slides/`는 2026-12-03에 발표자료 폴더(이 폴더의 상위)에서 복사했습니다. 원본은 `FOSS for All 2026 발표자료.html`과 `assets/`입니다. 원본을 고치면 상위 폴더에서 아래 명령으로 다시 복사합니다.
+
+```sh
+cp "FOSS for All 2026 발표자료.html" demo/slides/index.html
+cp assets/presentation.css assets/presentation.js assets/motion.js demo/slides/assets/
+```
+
+- 이미지는 슬라이드가 쓰는 8개만 복사했습니다: `profile.jpg`, `maker-workspace.png`, `gluesql-js-demo-qr.png`, `gluesql-js-repo-qr.png`, `linkedin-juhee-qr.png`, `emoji/crab-database.png`, `emoji/crab-rocket.png`, `emoji/database-rust.png`. 슬라이드에 이미지를 추가하면 그 파일도 복사합니다.
+- 슬라이드 수가 바뀌면 `index.html`의 「슬라이드 52장 · 한국어」와 `assets/i18n.js`의 같은 문장을 함께 고칩니다.
+- ⚠️ 슬라이드에는 리허설 노트(`N` 키)가 들어 있어 공개 사이트에서도 보입니다.
 
 ## 8. 다른 곳에 올릴 때
 
@@ -218,6 +240,8 @@ PLAYWRIGHT_PATH=<경로>/node_modules/playwright BASE=http://127.0.0.1:8766 node
 | 1.4 | 2026-11-28 | 데모 3이 다른 탭의 테이블 삭제 뒤 복구되지 않던 문제, 데모 1의 남은 안내 문구와 입력 유실, 콘솔의 `SHOW COLUMNS` 표시 수정. 페이지 이동 시 `?session=` 유지 |
 | 1.5 | 2026-12-02 | 데모 4(`team.html`) 추가. 기존 페이지와 `vendor/gluesql/`은 바꾸지 않음 |
 | 1.6 | 2026-12-02 | 모든 페이지의 기본 화면을 영어로 바꾸고 한국어 선택을 추가(`assets/i18n.js`). 예제 데이터도 화면 언어를 따름. 상단 메뉴에 데모 4 링크 추가. `vendor/gluesql/`은 바꾸지 않음 |
+| 1.7 | 2026-12-03 | 발표 자료와 데모를 고르는 `talk.html`, 발표 슬라이드 `slides/` 추가. 홈 하단에 `talk.html` 링크 추가. 루트와 기존 데모 페이지의 동작은 바꾸지 않음 |
+| 1.8 | 2026-12-03 | 고르는 페이지를 사이트 첫 화면(`index.html`)으로 바꾸고 데모 홈을 `demos.html`로 옮김. 상단 메뉴의 「홈」은 `demos.html`, 워드마크는 첫 화면으로 감 |
 
 색은 발표자료의 팔레트 안에서만 골랐습니다. 팔레트에 초록과 빨강이 없어서 쓰기는 연두색(Volt), 새로고침 안내는 검은색 면에 연두색 점으로 표시합니다.
 

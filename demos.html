@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>GlueSQL.js 데모 · 프론트엔드 데이터를 SQL 한 줄로</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/fonts/fonts.css">
+  <link rel="stylesheet" href="assets/site.css">
+  <script src="assets/file-guard.js"></script>
+  <script type="module" src="assets/home.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="wordmark" href="./">GlueSQL<span>.js</span></a>
+    <span class="event">FOSS for All 2026 데모</span>
+    <nav class="nav" aria-label="데모 목록">
+      <a href="demos.html" aria-current="page">홈</a>
+      <a href="todo.html">1 영속 저장</a>
+      <a href="tabs.html">2 멀티탭</a>
+      <a href="join.html">3 혼합 JOIN</a>
+      <a href="team.html">4 팀 공유</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <div id="blocker" class="blocker" hidden></div>
+
+    <div id="app">
+      <section class="hero">
+        <div>
+          <p class="eyebrow">FOSS for All 2026 · 브라우저에서 실행하는 SQL</p>
+          <h1>프론트엔드 데이터를<br>SQL 한 줄로</h1>
+          <p class="lead">이 사이트의 서버는 정적 파일만 전달합니다. 데이터 저장과 SQL 실행은 지금 보고 있는 브라우저 안에서 합니다.</p>
+        </div>
+        <section class="card dark float oneliner" aria-labelledby="oneliner-heading">
+          <div class="card-title"><h2 id="oneliner-heading">한 줄 실행해 보기</h2><span id="status" class="status" role="status">엔진 불러오는 중</span></div>
+          <input id="console-input" aria-label="실행할 SQL" spellcheck="false" value="SELECT 1 + 1 AS answer, 'FOSS for All 2026' AS event;">
+          <div class="console-foot"><span>Enter로 실행 · 메모리 저장소</span><button id="console-run" class="btn violet small" disabled>실행</button></div>
+          <div id="examples" class="chips" aria-label="예제 SQL">
+            <button class="chip" data-sql="SELECT 1 + 1 AS answer, 'FOSS for All 2026' AS event;">계산</button>
+            <button class="chip" data-sql="SELECT COUNT(*) AS n, SUM(N) AS total FROM SERIES(10);">1부터 10까지 집계</button>
+            <button class="chip" data-sql="SELECT GENERATE_UUID() AS id, NOW() AS created_at;">UUID와 현재 시각</button>
+          </div>
+          <div id="console-output" class="result"></div>
+        </section>
+      </section>
+
+      <div class="demo-cards">
+        <a class="card float demo-card" href="todo.html">
+          <span class="num">데모 1 <span class="kw">OPFS 영속</span></span>
+          <h2>브라우저를 다시 열어도 남는 데이터</h2>
+          <p>할 일을 OPFS 파일에 저장합니다. 새로고침한 뒤에는 조회만으로 다시 읽습니다.</p>
+          <code class="path">gluesql/opfs</code>
+          <span class="go">열기 →</span>
+        </a>
+        <a class="card float demo-card" href="tabs.html">
+          <span class="num">데모 2 <span class="kw">멀티탭 · 실험적</span></span>
+          <h2>탭 여러 개가 함께 쓰는 하나의 DB</h2>
+          <p>탭마다 한 행씩 쓰고, 리더 탭을 닫은 뒤 남은 탭에서 이어서 씁니다. 실험적 기능입니다.</p>
+          <code class="path">gluesql/opfs/shared</code>
+          <span class="go">열기 →</span>
+        </a>
+        <a class="card float demo-card" href="join.html">
+          <span class="num">데모 3 <span class="kw">3종 저장소 JOIN</span></span>
+          <h2>저장소가 다른 테이블의 JOIN</h2>
+          <p>memory, localStorage, sessionStorage에 둔 세 테이블을 SQL 하나로 합칩니다.</p>
+          <code class="path">gluesql</code>
+          <span class="go">열기 →</span>
+        </a>
+      </div>
+
+      <section class="card env" aria-labelledby="env-heading">
+        <div class="card-title"><h2 id="env-heading">이 브라우저의 실행 조건</h2><span class="hint" id="engine-version">npm gluesql 0.21.0</span></div>
+        <div id="checks" class="checks"></div>
+      </section>
+
+      <p class="site-links">
+        <a href="./">FOSS for All 2026 발표 자료</a>
+        <a href="https://github.com/gluesql/gluesql-js">GlueSQL.js 저장소</a>
+        <a href="https://github.com/juhee200/gluesql-js-demo">이 데모의 소스</a>
+        <span>npm install gluesql</span>
+      </p>
+    </div>
+  </main>
+  <noscript><div class="page"><div class="blocker"><h2>JavaScript를 켜 주세요</h2></div></div></noscript>
+</body>
+</html>
