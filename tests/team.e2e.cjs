@@ -207,9 +207,9 @@ const add = async (page, title) => { await page.fill('#task-input', title); awai
   const OBJECT = 'https://bucket.example/team/demo.sql.gz';
   const SECRET = 'not-a-real-secret-0123456789';
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET, PUT', 'access-control-expose-headers': 'ETag' };
-  let object = null; let etags = 0; const puts = [];
+  const objects = new Map(); let etags = 0; const puts = [];
   const bucket = async (route) => {
-    const request = route.request(); const headers = request.headers();
+    const request = route.request(); const headers = request.headers(); const object = objects.get(request.url());
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     if (request.method() === 'GET') {
       return object
@@ -222,8 +222,8 @@ const add = async (page, title) => { await page.fill('#task-input', title); awai
       return route.fulfill({ status: 412, headers: cors, body: '<Error><Code>PreconditionFailed</Code></Error>' });
     }
     etags += 1;
-    object = { body: request.postDataBuffer(), etag: `"etag-${etags}"` };
-    return route.fulfill({ status: 200, headers: { ...cors, etag: object.etag } });
+    objects.set(request.url(), { body: request.postDataBuffer(), etag: `"etag-${etags}"` });
+    return route.fulfill({ status: 200, headers: { ...cors, etag: `"etag-${etags}"` } });
   };
   const device = async (label) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'glue-team-s3-'));
@@ -251,6 +251,7 @@ const add = async (page, title) => { await page.fill('#task-input', title); awai
   ok(puts[0]['if-none-match'] === '*' && puts[1]['if-match'] === '"etag-1"', 'S3: 첫 업로드는 If-None-Match, 다음은 If-Match', `${puts[0]['if-none-match']} / ${puts[1]['if-match']}`);
   ok(/^AWS4-HMAC-SHA256 Credential=TESTKEY\/\d{8}\/auto\/s3\/aws4_request,SignedHeaders=host;if-match;x-amz-content-sha256;x-amz-date,Signature=[0-9a-f]{64}$/.test(puts[1].authorization), 'S3: 요청에 조건 헤더까지 서명', puts[1].authorization.replace(/Signature=.*/, 'Signature=…'));
   ok((await text(laptop.page, '#remote-where')) === 'bucket.example', 'S3: 원격 위치 표시', await text(laptop.page, '#remote-where'));
+  ok(/^team-demo-e2e\w+-dana-[0-9a-f]{8}\.db$/.test(await text(laptop.page, '#file-label')), 'S3: 기기의 DB 파일 이름에 원격 파일 구분값이 붙음', await text(laptop.page, '#file-label'));
   ok(!(await laptop.page.evaluate(() => document.body.innerText)).includes(SECRET), 'S3: 화면 글자에 secret이 나오지 않음');
   await laptop.page.locator('#connection > summary').click();
   const link = await laptop.page.inputValue('#invite-link');
@@ -280,7 +281,7 @@ const add = async (page, title) => { await page.fill('#task-input', title); awai
     await made.context.route('**/shared-bucket.json', route => route.fulfill({ json: { url: SHARED, region: 'auto', accessKeyId: 'TEMPKEY', secretAccessKey: SECRET, sessionToken: TOKEN, expires: sharedExpires } }));
     return made;
   };
-  object = null; etags = 0; puts.length = 0;
+  objects.clear(); etags = 0; puts.length = 0;
   const guest = await sharedDevice('guest');
   await guest.page.goto(url('gina', 'en'));
   await guest.page.waitForSelector('#setup:not([hidden])');
@@ -309,13 +310,57 @@ const add = async (page, title) => { await page.fill('#task-input', title); awai
   await waitTitles(other.page, ['from a guest']);
   ok(true, '공용: 다른 기기가 초대 링크로 같은 목록에 연결');
 
+  // ---------- 연결 바꾸기와 잘못된 초대 링크 ----------
+  // 공용 버킷에 연결했던 기기가 다른 원격 파일의 초대 링크를 연다. 그 파일은 아직 없다.
+  const FRESH = 'https://bucket.example/team/fresh.sql.gz';
+  const joinLink = (config, tail = '') => `${url('gina', 'en')}#join=${Buffer.from(JSON.stringify(config)).toString('base64url')}${tail}`;
+  const freshLink = joinLink({ mode: 's3', url: FRESH, region: 'auto', accessKeyId: 'TESTKEY', secretAccessKey: SECRET, sessionToken: '' });
+  const sharedFile = await text(guest.page, '#file-label');
+  await guest.page.goto('about:blank');
+  await guest.page.goto(freshLink);
+  await idle(guest.page);
+  await guest.page.waitForSelector('#workspace:not([hidden])');
+  ok((await titles(guest.page)).length === 0 && (await guest.page.locator('#fact-remote').textContent()) === FRESH, '연결 바꾸기: 새 원격 파일에 이전 연결의 할 일이 보이지 않음', (await titles(guest.page)).join());
+  ok(await text(guest.page, '#file-label') !== sharedFile, '연결 바꾸기: 기기의 DB 파일을 원격 파일마다 따로 씀', `${sharedFile} → ${await text(guest.page, '#file-label')}`);
+  await add(guest.page, 'in the fresh file');
+  await waitTitles(guest.page, ['in the fresh file']);
+  await idle(guest.page);
+
+  // 공용 버킷에 연결된 탭을 둔 채 같은 브라우저의 새 탭이 다른 원격 파일에 연결한다.
+  const stay = await sharedDevice('stay');
+  await stay.page.goto(sharedLink.replace('team.html?', 'team.html?as=ivan&'));
+  await idle(stay.page);
+  await waitTitles(stay.page, ['from a guest']);
+  const second = await stay.context.newPage(); watch(second, 'second');
+  await second.goto(freshLink.replace('as=gina', 'as=ivan'));
+  await idle(second);
+  await waitTitles(second, ['in the fresh file']);
+  ok((await titles(stay.page)).join() === 'from a guest', '연결 바꾸기: 열려 있던 탭과 새 탭이 서로 다른 원격 파일을 봄');
+
+  await guest.page.goto('about:blank');
+  await guest.page.goto(freshLink.slice(0, -40));
+  await guest.page.waitForSelector('#blocker:not([hidden])');
+  ok((await text(guest.page, '#blocker h2')) === 'This invite link is incomplete' && !(await guest.page.evaluate(() => location.hash)), '초대 링크: 잘린 링크는 연결하지 않고 안내함', await text(guest.page, '#blocker h2'));
+  await guest.page.click('#blocker button');
+  await idle(guest.page);
+  await waitTitles(guest.page, ['in the fresh file']);
+  ok(true, '초대 링크: 안내에서 링크 없이 열면 저장된 연결로 열림');
+  await guest.page.evaluate(() => { location.hash = '#join=broken'; });
+  await guest.page.waitForSelector('#blocker:not([hidden])');
+  ok(true, '초대 링크: 열려 있는 탭에 잘린 링크를 붙여 넣어도 안내함');
+  await guest.page.goto('about:blank');
+  await guest.page.goto(joinLink({ mode: 'shared' }, '.'));
+  await idle(guest.page);
+  await waitTitles(guest.page, ['from a guest']);
+  ok(await text(guest.page, '#file-label') === sharedFile, '초대 링크: 뒤에 마침표가 붙은 링크는 받아들임');
+
   sharedExpires = new Date(Date.now() - 1000).toISOString();
   await other.page.reload();
   await other.page.waitForSelector('#setup:not([hidden])');
   ok((await text(other.page, '#message')).includes('not available') && !(await other.page.locator('#mode-shared').isVisible()), '공용: 임시 키의 기한이 지나면 안내하고 선택지를 숨김', await text(other.page, '#message'));
 
   closing = true;
-  for (const { context, dir } of [laptop, phone, guest, other]) { await context.close(); fs.rmSync(dir, { recursive: true, force: true }); }
+  for (const { context, dir } of [laptop, phone, guest, other, stay]) { await context.close(); fs.rmSync(dir, { recursive: true, force: true }); }
   console.log('\n스크린샷:', shots);
   console.log('콘솔·네트워크 문제:', problems.length ? '\n  ' + problems.join('\n  ') : '없음');
   console.log(failed ? `\n실패 ${failed}건` : '\n모든 확인 통과');

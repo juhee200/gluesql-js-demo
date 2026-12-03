@@ -72,6 +72,8 @@ const TEXT = {
     blockGzip: '이 브라우저는 CompressionStream을 지원하지 않습니다', blockGzipBody: '원격 파일을 gzip으로 압축하는 데 필요합니다.',
     blockOpen: 'DB 파일을 열지 못했습니다', blockOpenBody: '같은 이름으로 다른 진입점(gluesql/opfs)이 이 파일을 열고 있는지 확인해 주세요.',
     tryAgain: '다시 시도',
+    blockInvite: '초대 링크가 온전하지 않습니다', blockInviteBody: '링크가 중간에 잘렸거나 다른 글자가 섞였습니다. 링크 전체를 다시 받아 열어 주세요. 이 링크의 연결 정보는 저장하지 않았습니다.',
+    inviteSkip: '링크 없이 열기',
   },
   en: {
     pageTitle: 'Demo 4 · One database for a small team, no sync server · GlueSQL.js',
@@ -137,6 +139,8 @@ const TEXT = {
     blockGzip: 'This browser has no CompressionStream', blockGzipBody: 'It is needed to gzip the remote file.',
     blockOpen: 'Could not open the database file', blockOpenBody: 'Check that no other entry point (gluesql/opfs) has this file open under the same name.',
     tryAgain: 'Try again',
+    blockInvite: 'This invite link is incomplete', blockInviteBody: 'The link was cut off or has other characters mixed in. Ask for the whole link again and open it. Nothing from this link was saved.',
+    inviteSkip: 'Open without the link',
   },
 };
 
@@ -173,8 +177,8 @@ function whoAmI() {
 }
 
 const who = whoAmI();
-const namespace = session ? `team-demo-${session}-${who}` : `team-demo-${who}`;
-const fileName = `${namespace}.db`;
+const localName = session ? `team-demo-${session}-${who}` : `team-demo-${who}`;
+let fileName = `${localName}.db`;
 
 const SQL = {
   tables: 'SHOW TABLES;',
@@ -222,17 +226,27 @@ function readConfig() {
 }
 
 // 초대 링크(#join=…)의 연결 정보를 저장하고 주소에서 지운다. 키가 주소창과 방문 기록에 남지 않게 한다.
+// 링크가 잘렸으면 false를 돌려준다. 메신저가 링크 뒤에 붙인 마침표 같은 글자는 버린다.
 function takeInvite() {
-  const match = location.hash.match(/^#join=([A-Za-z0-9_-]+)$/);
-  if (!match) return;
+  if (!location.hash.startsWith('#join=')) return true;
+  let taken = false;
   try {
-    const config = JSON.parse(fromBase64Url(match[1]));
-    if (validConfig(config)) localStorage.setItem(STORE.config, JSON.stringify(config));
+    const config = JSON.parse(fromBase64Url(location.hash.match(/^#join=([A-Za-z0-9_-]+)/)[1]));
+    taken = validConfig(config);
+    if (taken) localStorage.setItem(STORE.config, JSON.stringify(config));
   } catch {
-    // 잘못된 링크는 무시한다.
+    taken = false;
   }
   history.replaceState(null, '', location.pathname + location.search);
+  return taken;
 }
+
+// 원격 파일마다 이 기기의 DB 파일을 따로 둔다. 같은 파일을 쓰면 다른 원격 파일에서 받은 내용이 섞인다.
+const remoteTag = (url) => {
+  let hash = 0x811c9dc5;
+  for (const char of url) hash = Math.imul(hash ^ char.codePointAt(0), 0x01000193);
+  return (hash >>> 0).toString(16).padStart(8, '0');
+};
 
 function inviteLink(config) {
   const url = new URL(location.pathname, location.origin);
@@ -547,6 +561,15 @@ function checkEnvironment() {
   return true;
 }
 
+function showBrokenInvite() {
+  setStatus('error', t('blockInvite'));
+  showBlocker({
+    title: t('blockInvite'),
+    paragraphs: [t('blockInviteBody')],
+    actions: [el('button', { class: 'btn', textContent: t('inviteSkip'), onclick: () => location.reload() })],
+  });
+}
+
 function showSetup(shared) {
   setStatus('busy', t('stepConnect'));
   setSteps([false, false, false, false]);
@@ -564,6 +587,9 @@ async function connect(bucket) {
     store = s3({ url, region, accessKeyId, secretAccessKey, ...(isText(sessionToken) ? { sessionToken } : {}) });
   }
 
+  const namespace = bucket ? `${localName}-${remoteTag(bucket.url)}` : localName;
+  fileName = `${namespace}.db`;
+  $('#file-label').textContent = fileName;
   const connection = gluesql({ namespace, remote: instrument(store) });
   db = connection;
   busy = true;
@@ -705,14 +731,17 @@ addEventListener('pagehide', () => db?.terminate());
 // 이미 열린 탭의 주소창에 초대 링크를 붙여 넣으면 페이지가 다시 로드되지 않는다. 그때도 연결 정보를 받는다.
 addEventListener('hashchange', () => {
   if (!location.hash.startsWith('#join=')) return;
-  takeInvite();
-  location.reload();
+  if (takeInvite()) location.reload();
+  else showBrokenInvite();
 });
 reloadOnRestore();
 
 async function main() {
   if (!checkEnvironment()) return;
-  takeInvite();
+  if (!takeInvite()) {
+    showBrokenInvite();
+    return;
+  }
   config = readConfig();
   const shared = config === null || config.mode === 'shared' ? await sharedBucket() : null;
   if (config === null || (config.mode === 'shared' && shared === null)) {
